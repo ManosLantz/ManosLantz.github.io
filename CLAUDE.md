@@ -2,7 +2,8 @@
 
 Static site, no build step, no external requests. Files: `index.html`, `404.html`,
 `assets/css/style.css`, `assets/js/theme.js` (theme toggle, copy button), `assets/js/network.js`
-(the interactive dendritic-layer diagram in Research), `assets/fonts/`, `assets/img/`, `cv/`.
+(the interactive dendritic-layer diagram in Research), `assets/js/hero-net.js` (the drifting particle
+network behind the hero), `assets/fonts/`, `assets/img/`, `cv/`.
 All internal paths are relative (no leading slash) so the site works at any base URL.
 
 ## Design tokens (`:root` in assets/css/style.css)
@@ -18,7 +19,8 @@ All internal paths are relative (no leading slash) so the site works at any base
 Dark mode follows `prefers-color-scheme`; the toggle sets `data-theme` on `<html>` and stores it in localStorage.
 Fonts, self-hosted woff2 (OFL): Source Serif 4 600 for the name and h2s, Inter 400/600 for everything else.
 Body 17px, line-height 1.6, one column, content width 680px. Accent only on links, the toggle and small details.
-No cards, no shadows, no animation beyond link hover and the diagram's hover highlight. Sections are separated by space plus a thin rule.
+No cards, no shadows. The only motion is link hover, the diagram's hover highlight and the hero particle field,
+which draws a still frame under prefers-reduced-motion. Sections are separated by space plus a thin rule.
 
 ## Section order (keep it)
 

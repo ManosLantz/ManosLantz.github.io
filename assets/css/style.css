@@ -129,6 +129,24 @@ a:hover { text-decoration-color: currentColor; }
   border: 0;
 }
 
+/* Particle network behind the hero (drawn by hero-net.js) */
+.hero-net {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 0;
+  z-index: 0;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+}
+body { position: relative; }
+.site-header, main, .site-footer {
+  position: relative;
+  z-index: 1;
+}
+
 /* Skip link */
 .skip-link {
   position: fixed;
@@ -457,7 +475,7 @@ a:hover { text-decoration-color: currentColor; }
 
 /* Print */
 @media print {
-  .skip-link, .site-nav, .copy-button, .copy-status { display: none; }
+  .skip-link, .site-nav, .copy-button, .copy-status, .hero-net { display: none; }
   body { font-size: 11pt; }
   a { color: inherit; }
 }
