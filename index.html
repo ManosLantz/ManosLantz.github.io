@@ -30,7 +30,6 @@
   <link rel="preload" href="assets/fonts/SourceSerif4-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/style.css">
   <script src="assets/js/theme.js"></script>
-  <script src="assets/js/network.js" defer></script>
   <script src="assets/js/hero-net.js" defer></script>
 
   <script type="application/ld+json">
@@ -109,13 +108,6 @@
       <h2 id="research-heading">Research</h2>
       <p class="meta">MSc thesis · Poirazi Lab, IMBB-FORTH · 2026–present</p>
       <p>Dendritic artificial neural networks (<a href="https://arxiv.org/abs/2404.03708">Chavlis &amp; Poirazi, 2024</a>) borrow the layout of real neurons: each dendrite sees only a small subset of the inputs and passes its result on to a soma. My thesis tests them as building blocks inside larger vision models, compared with dense and sparse layers at controlled parameter budgets.</p>
-      <figure id="net" class="net" data-mode="dendritic" hidden>
-        <div class="net-controls" role="group" aria-label="Wiring">
-          <button type="button" class="net-btn" data-mode="dendritic" aria-pressed="true">Dendritic</button>
-          <button type="button" class="net-btn" data-mode="dense" aria-pressed="false">Dense</button>
-        </div>
-        <figcaption>A dendritic layer: each dendrite reads a few neighbouring inputs and feeds one soma. Switch to dense to wire every unit to every input. Hover or tap a node to trace its connections.</figcaption>
-      </figure>
       <p class="small-line"><span class="label">Interests</span>Brain-inspired (dendritic) neural networks · Parameter-efficient and sparse architectures · Edge and neuromorphic AI</p>
     </section>
 
@@ -197,6 +189,7 @@
 
   <footer class="site-footer">
     <p>© 2026 Emmanouil Lantzourakis · Last updated September 2026</p>
+    <p class="credit">Hero animation inspired by <a href="https://grewelab.org/">grewelab.org</a>.</p>
   </footer>
 </body>
 </html>

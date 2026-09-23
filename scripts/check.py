@@ -108,7 +108,7 @@ def main():
         flag = "ok" if status in (200, 301, 302, 303) else "CHECK"
         print(f"  {flag:5} {status}  {url}")
     # Page weight of what a first visit loads (excluding the CV).
-    files_1x = ["index.html", "assets/css/style.css", "assets/js/theme.js", "assets/js/network.js", "assets/js/hero-net.js", "assets/fonts/Inter-latin.woff2",
+    files_1x = ["index.html", "assets/css/style.css", "assets/js/theme.js", "assets/js/hero-net.js", "assets/fonts/Inter-latin.woff2",
                 "assets/fonts/SourceSerif4-latin.woff2", "assets/img/photo-400.webp", "favicon.svg"]
     files_2x = files_1x[:-2] + ["assets/img/photo-800.webp", "favicon.svg"]
     sizes = {f: os.path.getsize(os.path.join(ROOT, f)) for f in set(files_1x + files_2x)}

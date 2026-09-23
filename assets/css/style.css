@@ -356,77 +356,6 @@ body { position: relative; }
   font-size: 0.85rem;
 }
 
-/* Network diagram */
-.net {
-  margin: 1.5rem 0 1.25rem;
-}
-.net svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-.net .edge {
-  stroke: var(--muted);
-  stroke-width: 1;
-  opacity: 0.4;
-}
-.net[data-mode="dendritic"] .edge:not(.sparse) { display: none; }
-.net .hit {
-  fill: transparent;
-  cursor: pointer;
-}
-.net .node {
-  fill: var(--bg);
-  stroke: var(--muted);
-  stroke-width: 1.5;
-  pointer-events: none;
-}
-.net .net-label {
-  fill: var(--muted);
-  font: 600 12px var(--font-body);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.net svg.tracing .edge:not(.on) { opacity: 0.12; }
-.net svg.tracing .node:not(.on) { opacity: 0.45; }
-.net .edge.on {
-  stroke: var(--accent);
-  stroke-width: 1.8;
-  opacity: 1;
-}
-.net .node.on {
-  fill: var(--accent);
-  stroke: var(--accent);
-}
-.net-controls {
-  display: flex;
-  gap: 0.4rem;
-  margin-bottom: 0.75rem;
-}
-.net-btn {
-  font: 600 0.8rem/1 var(--font-body);
-  color: var(--muted);
-  background: transparent;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  padding: 0.35rem 0.7rem;
-  cursor: pointer;
-}
-.net-btn:hover { border-color: var(--accent); }
-.net-btn[aria-pressed="true"] {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-.net figcaption {
-  color: var(--muted);
-  font-size: 0.85rem;
-  margin-top: 0.6rem;
-}
-@media (max-width: 480px) {
-  .net .net-label { font-size: 15px; letter-spacing: 0.03em; }
-}
-
 /* Footer */
 .site-footer {
   margin-top: 3.5rem;
@@ -435,10 +364,14 @@ body { position: relative; }
   color: var(--muted);
   font-size: 0.85rem;
 }
-.site-footer p {
-  margin: 0;
+.site-footer p { margin: 0; }
+.site-footer p:first-child {
   padding-top: 1.5rem;
   border-top: 1px solid var(--rule);
+}
+.site-footer .credit {
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
 }
 
 /* 404 */
@@ -464,10 +397,9 @@ body { position: relative; }
 
 /* Motion */
 @media (prefers-reduced-motion: no-preference) {
-  a, .theme-toggle, .copy-button, .net-btn {
+  a, .theme-toggle, .copy-button {
     transition: color 0.15s ease, border-color 0.15s ease, text-decoration-color 0.15s ease;
   }
-  .net .edge, .net .node { transition: opacity 0.15s ease, stroke 0.15s ease, fill 0.15s ease; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
