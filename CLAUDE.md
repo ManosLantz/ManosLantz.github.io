@@ -6,9 +6,14 @@ Static site, no build step, no external requests. Files: `index.html`, `404.html
 on a fixed full screen canvas. Scrolling glides the camera from an overview down to the lowest point,
 so the contact section ends on the valley floor. It can be dragged to orbit outside the text panels;
 a click, a tap, the "Drop a ball" button or hovering a project starts SGD, momentum and Adam from one
-point on the same noisy gradients, and the legend under the hero shows each one's loss. A small CV flag
-stands in the second lowest minimum. Under reduced motion, without WebGL or on a slow device it draws
-the same surface as a flat contour map), `assets/fonts/`, `assets/img/`, `cv/`.
+point on the same noisy gradients, and the legend under the hero shows each one's loss. Each ball shows
+its final loss when it stops, and a line under the legend keeps the visitor's best. Every section has a
+marker on fitting ground (education on a ridge, projects on a slope, contact on the floor), the camera
+stops beside each one, and a dotted route links those passed. A small CV flag (keyboard reachable) stands
+in the second lowest minimum. On load the terrain rises, then the name fades in (theme.js adds `intro`).
+"Save image" draws the current view with the name as a PNG (share sheet on phones). The header pause
+button stops the turning and the races that start by themselves (WCAG 2.2.2), remembered in localStorage.
+Under reduced motion, without WebGL or on a slow device it draws the same surface as a flat contour map), `assets/fonts/`, `assets/img/`, `cv/`.
 All internal paths are relative (no leading slash) so the site works at any base URL.
 
 ## Design tokens (`:root` in assets/css/style.css)
@@ -33,7 +38,8 @@ Body 18px, line-height 1.65, content width 680px, section headings in a left rai
 Accent only on links, the toggle and small details. Sections sit on see through panels (`--panel`,
 1px `--rule` border, 12px radius) so the text stays readable over the landscape. No shadows, no
 gradients on panels. The hero text sits on a soft clearing (`.hero::before`, `--halo`).
-The only motion is the landscape. Under prefers-reduced-motion each race is drawn complete,
+Small text over the landscape has a tight four step halo; measured contrast is at least 4.5:1 against
+the pixels behind it in both themes. The only motion is the landscape. Under prefers-reduced-motion each race is drawn complete,
 with no animation, and the button still works.
 
 ## Section order (keep it)

@@ -121,6 +121,7 @@ body {
   font: 400 18px/1.65 var(--font-body);
   font-variant-numeric: oldstyle-nums;
   overflow-wrap: break-word;
+  overflow-x: clip;
 }
 .site-header, main, .site-footer {
   position: relative;
@@ -193,8 +194,8 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
   top: 0;
   left: 0;
   z-index: 0;
-  margin-top: -42px;
-  padding: 0.32rem 0.55rem 0.3rem 0.5rem;
+  margin-top: -44px;
+  padding: 0.42rem 0.6rem 0.4rem 0.55rem;
   border-radius: 0 4px 4px 0;
   background: var(--text);
   color: var(--bg);
@@ -210,13 +211,13 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
   top: 0;
   left: 0;
   width: 2px;
-  height: 42px;
+  height: 44px;
   background: var(--text);
 }
 .cv-flag::after {
   content: "";
   position: absolute;
-  top: 39px;
+  top: 41px;
   left: -3px;
   width: 8px;
   height: 5px;
@@ -226,25 +227,16 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 .cv-flag:hover, .cv-flag:focus-visible { background: var(--accent); color: var(--bg); }
 .cv-flag:focus-visible::before { background: var(--accent); }
 
-/* Best loss so far, while someone plays with the balls. */
+/* Best loss so far, under the legend once someone has dropped a ball. */
 .best-chip {
-  position: fixed;
-  left: var(--gutter);
-  bottom: 14px;
-  z-index: 3;
+  flex-basis: 100%;
+  min-height: 1.2em;   /* kept free so nothing moves when it appears */
   margin: 0;
-  padding: 0.35rem 0.7rem;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  background: var(--panel);
-  color: var(--text);
-  font: 600 0.78rem/1.2 var(--font-ui);
+  color: var(--muted);
+  font: 600 0.8rem/1.2 var(--font-ui);
   font-variant-numeric: tabular-nums lining-nums;
-  visibility: hidden;
-  opacity: 0;
+  text-shadow: 0 0 1px var(--bg), 0 0 3px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg);
 }
-.best-chip.on { visibility: visible; opacity: 1; }
-.best-chip.on.tucked { visibility: hidden; opacity: 0; }
 
 /* On load the name fades in once the landscape has risen (see theme.js). */
 .intro .hero-id, .intro .headline, .intro .subline, .intro .hero-actions { opacity: 0; transform: translateY(8px); }
@@ -304,6 +296,7 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
   color: var(--text);
   text-decoration: none;
 }
+.nav-tools { display: inline-flex; align-items: center; gap: 0.45rem; }
 .site-nav a:hover {
   color: var(--accent);
   text-decoration: underline;
@@ -326,6 +319,9 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 .theme-toggle .icon { width: 1.05rem; height: 1.05rem; vertical-align: 0; }
 .theme-toggle .icon-sun { display: var(--icon-sun); }
 .theme-toggle .icon-moon { display: var(--icon-moon); }
+.theme-toggle[hidden] { display: none; }
+#pause-land .icon-play, .land-paused #pause-land .icon-pause { display: none; }
+.land-paused #pause-land .icon-play { display: block; }
 
 /* Hero: the landscape fills the first screen, the name sits at its foot on a soft clearing. */
 .hero {
@@ -343,10 +339,10 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
   position: absolute;
   z-index: -1;
   left: calc(-1 * var(--gutter) - 8vw);
-  right: -6vw;
+  right: calc(-1 * var(--gutter));
   bottom: -2rem;
   height: 34rem;
-  background: radial-gradient(ellipse 62% 58% at 28% 74%, var(--halo), color-mix(in srgb, var(--bg) 50%, transparent) 45%, transparent 85%);
+  background: radial-gradient(ellipse 64% 62% at 28% 72%, color-mix(in srgb, var(--bg) 92%, transparent) 30%, color-mix(in srgb, var(--bg) 62%, transparent) 58%, transparent 88%);
   pointer-events: none;
 }
 .hero-id {
@@ -397,7 +393,10 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
   margin: 0 0 1.4rem;
   color: var(--muted);
   font-size: 1rem;
-  text-shadow: 0 0 12px var(--bg);
+}
+/* Small text over the landscape gets a tight halo so lines behind it never touch the letters. */
+.hero h1 .given, .subline, .icon-links a, .racers {
+  text-shadow: 0 0 1px var(--bg), 0 0 3px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg);
 }
 .hero-actions {
   display: flex;
@@ -593,7 +592,15 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
   font: 500 0.85rem/1.5 var(--font-ui);
   text-shadow: 0 0 10px var(--bg), 0 0 4px var(--bg);
 }
-.site-footer p { margin: 0; padding-inline: var(--pad); }
+.site-footer p {
+  display: inline-block;
+  margin: 0;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--panel);
+  text-shadow: none;
+}
 body::after {
   content: "";
   display: block;
@@ -622,8 +629,9 @@ body::after {
   :root { --pad: 1.25rem; --gutter: 14px; }
   body { font-size: 17px; }
   .section { margin-top: 1.5rem; padding-block: 1.5rem; border-radius: 10px; }
+  .site-nav { column-gap: 0.9rem; }
   .hero { padding-top: 3rem; }
-  .hero::before { height: 30rem; background: radial-gradient(ellipse 85% 60% at 30% 70%, var(--halo), transparent 78%); }
+  .hero::before { height: 36rem; background: radial-gradient(ellipse 95% 66% at 30% 70%, color-mix(in srgb, var(--bg) 92%, transparent) 40%, color-mix(in srgb, var(--bg) 60%, transparent) 66%, transparent 90%); }
   .hero-id {
     grid-template-columns: 1fr;
     gap: 1.25rem;
@@ -637,13 +645,17 @@ body::after {
   .timeline .when { padding-top: 0; }
 }
 
+/* The smallest phones: the family name must fit on one line. */
+@media (max-width: 360px) {
+  .hero h1 .family { font-size: 2.25rem; }
+}
+
 /* With reduced motion the button still works: races are drawn complete. */
 @media (prefers-reduced-motion: no-preference) {
   a, .theme-toggle, .copy-button, .drop-button {
     transition: color 0.15s ease, border-color 0.15s ease, text-decoration-color 0.15s ease;
   }
   .drop-button .ball { transition: transform 0.12s ease; }
-  .best-chip { transition: opacity 0.3s ease, visibility 0.3s; }
 }
 
 /* Print: plain text, no landscape. */

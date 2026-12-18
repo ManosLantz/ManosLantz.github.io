@@ -58,7 +58,9 @@
   var colors = {}, races = [], raf = null, lastRaceEnd = 0, lastLegend = 0;
   var rise = 1, introT0 = 0, introDone = false;
   var marks = [], route = [], keyY = [0], states = [], side = 0;
-  var best = null, drops = 0, chip = null, chipTimer = 0;
+  var best = null, drops = 0, chip = document.getElementById("best");
+  var paused = false;        /* the pause button: no turning and no races by themselves */
+  try { paused = localStorage.getItem("landscape") === "paused"; } catch (e) { paused = false; }
   var seed = parseInt(canvas.getAttribute("data-seed"), 10);
   if (!(seed > 0)) { seed = 1 + Math.floor(Math.random() * 2147483000); }
 
@@ -168,7 +170,7 @@
   function sizeCanvas(c, scale) {
     c.width = Math.round(W * scale);
     c.height = Math.round(H * scale);
-    c.style.width = W + "px";
+    c.style.width = "100%";
     c.style.height = H + "px";
   }
 
@@ -570,7 +572,7 @@
     function bestPoint(score, ok) {
       for (var d = 0.34; d > 0.1; d -= 0.08) {
         var bk = -1, bs = -Infinity;
-        for (var k = 0; k < N * N; k++) {
+        for (var k = 0; k < N * N; k += 2) {
           var q = xy(k);
           if (Math.abs(q[0]) > 0.72 || Math.abs(q[1]) > 0.72 || !ok(k)) { continue; }
           if (!chosen.every(function (c) { return Math.hypot(c[0] - q[0], c[1] - q[1]) > d; })) { continue; }
@@ -613,7 +615,8 @@
     c.fillStyle = rgba(fill, alpha);
     c.fillText(text, x, y);
   }
-  function drawMarks() {
+  /* The dotted route under the races, the markers and their names over them. */
+  function drawRoute() {
     if (!marks.length || rise < 1) { return; }
     var i, q;
     ctx.setLineDash([2, 5]);
@@ -632,6 +635,9 @@
       ctx.stroke();
     }
     ctx.setLineDash([]);
+  }
+  function drawMarks() {
+    if (!marks.length || rise < 1) { return; }
     ctx.font = "650 12px " + FONT;
     ctx.textAlign = "center";
     marks.forEach(function (m, j) {
@@ -659,7 +665,8 @@
     flag.href = cvLink.getAttribute("href");
     flag.textContent = "CV";
     flag.setAttribute("aria-label", "CV (PDF)");
-    document.body.appendChild(flag);
+    /* Right after the hero, so it comes after the landscape buttons when tabbing. */
+    hero.parentNode.insertBefore(flag, hero.nextSibling);
   }
   function placeFlag() {
     if (!flag) { return; }
@@ -683,7 +690,7 @@
     buildMesh();
     glColors();
     buildKeys();
-    if (!reduce && !introDone) { rise = 0; introT0 = now(); }
+    if (!reduce && !introDone && !paused) { rise = 0; introT0 = now(); } else { finishIntro(); }
     steer(-1);
     makeFlag();
     races = [];
@@ -767,8 +774,11 @@
   /* True where nothing but the landscape is on screen. */
   var COVER = ".section, .site-footer, .site-header, .hero-id, .headline, .subline, .hero-actions, .best-chip";
   function open(px, py) {
-    var el = document.elementFromPoint ? document.elementFromPoint(px, py) : null;
-    return !el || !el.closest || !el.closest(COVER);
+    var list = document.elementsFromPoint ? document.elementsFromPoint(px, py) : [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] !== flag) { return !list[i].closest || !list[i].closest(COVER); }
+    }
+    return true;
   }
   /* A start point for a race nobody asked for: somewhere in view, on a slope. */
   function idleStart() {
@@ -819,10 +829,18 @@
     }
     ctx.font = "650 11px " + FONT;
     ctx.textAlign = "start";
-    list.forEach(function (l) { if (l.a > 0.02) { haloText(ctx, l.text, l.x + 9, l.y + 4, l.a, l.c); } });
+    /* The number in ink for contrast, a short bar in the ball's colour to tell them apart. */
+    list.forEach(function (l) {
+      if (l.a <= 0.02) { return; }
+      ctx.fillStyle = rgba(colors.bg, 0.9 * l.a);
+      ctx.fillRect(l.x + 7, l.y - 2.5, 12, 5);
+      ctx.fillStyle = rgba(l.c, l.a);
+      ctx.fillRect(l.x + 8, l.y - 1.5, 10, 3);
+      haloText(ctx, l.text, l.x + 22, l.y + 4, l.a, colors.text);
+    });
   }
-  /* The best loss any ball reached in the races this visitor started. It shows
-     while they play and goes away a while after their last ball stops. */
+  /* The best loss any ball reached in the races this visitor started. It
+     appears under the legend after their first ball stops and stays. */
   function noteBest(r) {
     drops++;
     if (!best || r.final[r.low] < best.val) { best = { val: r.final[r.low], opt: r.low }; }
@@ -830,21 +848,9 @@
       chip = document.createElement("p");
       chip.className = "best-chip";
       chip.setAttribute("role", "status");
-      document.body.appendChild(chip);
+      (box || document.body).appendChild(chip);
     }
     chip.textContent = bestText(true);
-    chip.classList.add("on");
-    tuckChip();
-    clearTimeout(chipTimer);
-    chipTimer = setTimeout(function () { chip.classList.remove("on"); }, 8000);
-  }
-  /* Where the side margin is too narrow for it, the note only shows while the
-     hero is in view, so it never sits on top of the text. */
-  function tuckChip() {
-    if (!chip) { return; }
-    var first = document.querySelector(".section");
-    var roomy = first && first.getBoundingClientRect().left > chip.offsetWidth + 24;
-    chip.classList.toggle("tucked", !roomy && hero.getBoundingClientRect().bottom < H * 0.85);
   }
   function bestText(count) {
     var tail = count && drops > 1 ? " in " + drops + " drops" : "";
@@ -890,12 +896,13 @@
       camera();
       drawTerrain();
       drawBox();
-      drawMarks();
+      drawRoute();
       placeFlag();
     } else {
       ctx.drawImage(base, 0, 0, W, H);
     }
     drawRaces(t);
+    if (mode === "3d") { drawMarks(); }
   }
 
   /* The legend: each optimiser's loss in the newest race. */
@@ -941,13 +948,13 @@
       if (!drag && !(flag && document.activeElement === flag)) {
         cam.yaw += spinVel * dt;
         spinVel *= Math.exp(-dt / 450);
-        if (t - lastDrag > 2500) { cam.yaw += SPIN * dt / 1000; }
+        if (t - lastDrag > 2500 && !paused) { cam.yaw += SPIN * dt / 1000; }
       }
       steer(dt);
     }
     var live = races.filter(function (r) { return stepsShown(r, t) < r.steps; });
     if (live.length) { lastRaceEnd = t; }
-    if (!live.length && t - lastRaceEnd > IDLE) {
+    if (!live.length && t - lastRaceEnd > IDLE && !paused) {
       var w = idleStart();
       if (w) {
         var r0 = race(w[0], w[1]);
@@ -959,6 +966,8 @@
     }
     draw(t);
     updateLegend(races[races.length - 1], t, false);
+    /* When paused and nothing is moving, let the loop sleep until scroll or a click wakes it. */
+    if (paused && !races.length && !drag && rise >= 1 && Math.abs(spinVel) < 1e-5 && (mode !== "3d" || Math.abs(routeParam() - cur.p) < 0.002)) { return; }
     start();
   }
   function start() { if (!raf && !reduce && !document.hidden) { raf = requestAnimationFrame(frame); } }
@@ -1016,7 +1025,7 @@
       spinVel = -dx * 0.006 / Math.max(8, t - drag.lt);
       drag.lx = e.clientX; drag.ly = e.clientY; drag.lt = t;
       lastDrag = t;
-      if (!raf) { draw(t); }
+      start();
     }
   });
   function endDrag(e, cancelled) {
@@ -1046,6 +1055,21 @@
 
   var box = document.querySelector(".race");
   if (box) { box.hidden = false; }
+  var pauseBtn = document.getElementById("pause-land");
+  function setPaused(v) {
+    paused = v;
+    root.classList.toggle("land-paused", v);
+    if (pauseBtn) { pauseBtn.setAttribute("aria-pressed", String(v)); }
+    if (!v) { lastRaceEnd = now(); start(); }
+  }
+  if (pauseBtn && !reduce) {
+    pauseBtn.hidden = false;
+    setPaused(paused);
+    pauseBtn.addEventListener("click", function () {
+      setPaused(!paused);
+      try { localStorage.setItem("landscape", paused ? "paused" : "moving"); } catch (e) { /* storage blocked */ }
+    });
+  }
   var btn = document.getElementById("drop-ball");
   if (btn) { btn.addEventListener("click", function () { startRace(idleStart(), true); }); }
 
@@ -1108,7 +1132,8 @@
     });
   }
   document.addEventListener("visibilitychange", function () { if (document.hidden) { stop(); } else { start(); } });
-  window.addEventListener("scroll", function () { tuckChip(); if (mode === "3d") { start(); } }, { passive: true });
+  window.addEventListener("scroll", function () { if (mode === "3d") { start(); } }, { passive: true });
+  window.addEventListener("resize", start);
   if ("MutationObserver" in window) {
     new MutationObserver(restyle).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
   }
