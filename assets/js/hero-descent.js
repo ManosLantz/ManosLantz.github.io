@@ -7,11 +7,10 @@
    project, and three optimisers start from that point and race downhill on the
    same noisy gradients: SGD, SGD with momentum, and Adam. The legend in the
    hero shows each one's loss. Each ball shows its final loss when it settles,
-   and a small note keeps the best loss so far while someone is playing. As
-   the camera goes down, every section gets a marker on the terrain (education
-   on a ridge, projects on a slope, contact on the valley floor) and a dotted
-   route links the ones passed. A small CV flag stands in the second lowest
-   minimum. On load the terrain rises out of a flat plane, then the name fades
+   and a line under the legend keeps the best loss so far. As the page
+   scrolls, the camera stops at a different spot of the terrain for each
+   section (a ridge, a slope, another valley) and ends on the valley floor.
+   A small CV flag stands in the second lowest minimum. On load the terrain rises out of a flat plane, then the name fades
    in. "Save image" makes a picture of the current view with the name on it.
    With reduced motion, without WebGL, or on a device too slow for it, the same
    surface is drawn as a flat contour map instead, and with reduced motion each
@@ -48,8 +47,8 @@
   var OPTS = ["sgd", "momentum", "adam"];
   var NAMES = { sgd: "SGD", momentum: "Momentum", adam: "Adam" };
   var INTRO = 1100;          /* ms for the terrain to rise on load */
-  /* Section markers, in page order, and the kind of ground each one stands on. */
-  var LANDS = [["about", "About"], ["research", "Research"], ["projects", "Projects"], ["experience", "Education"], ["outside", "Outside research"], ["contact", "Contact"]];
+  /* Where the camera stops for each section, in page order. Nothing is drawn there. */
+  var LANDS = ["about", "research", "projects", "experience", "outside", "contact"];
   var FONT = "Archivo, system-ui, -apple-system, \"Segoe UI\", sans-serif";
 
   var mode = "2d";
@@ -57,7 +56,7 @@
   var feats = [], grid = null, nx = 0, ny = 0, fmin = 0, fspan = 1, minAt = null, cvAt = null;
   var colors = {}, races = [], raf = null, lastRaceEnd = 0, lastLegend = 0;
   var rise = 1, introT0 = 0, introDone = false;
-  var marks = [], route = [], keyY = [0], states = [], side = 0;
+  var marks = [], keyY = [0], states = [], side = 0;
   var best = null, drops = 0, chip = document.getElementById("best");
   var paused = false;        /* the pause button: no turning and no races by themselves */
   try { paused = localStorage.getItem("landscape") === "paused"; } catch (e) { paused = false; }
@@ -420,7 +419,7 @@
   }
   function scrollTop() { return window.pageYOffset || root.scrollTop || 0; }
   /* Where the camera should be for each section: the overview for the hero,
-     then each section's marker, held beside the text panels where there is
+     then each section's stop, held beside the text panels where there is
      room, and last the valley floor below the contact panel. */
   function buildKeys() {
     if (mode !== "3d" || !marks.length) { return; }
@@ -555,10 +554,9 @@
       ctx.beginPath(); ctx.arc(m[0], m[1], 70, 0, Math.PI * 2); ctx.fill();
     }
   }
-  /* Section markers. Each one is put on the kind of ground that fits it, apart
-     from the others: education on the highest ridge, research in another
-     valley, projects on a steep slope, about on high ground near the middle,
-     outside research on a flat shelf, contact on the valley floor. */
+  /* Camera stops. Each section gets its own kind of ground, apart from the
+     others: the highest ridge, another valley, a steep slope, high ground
+     near the middle, a flat shelf, and last the valley floor. */
   function pickLandmarks(ls) {
     var N = MESH, h = 2 / (N - 1), g = new Float32Array(N * N), i, j, k;
     for (j = 1; j < N - 1; j++) {
@@ -592,20 +590,10 @@
       outside: bestPoint(function (k) { return -g[k] + 0.3 * ls[k]; }, function (k) { return ls[k] > 0.3 && ls[k] < 0.9; }),
       contact: minAt
     };
-    marks = LANDS.map(function (l) {
-      var q = at[l[0]];
-      return { id: l[0], label: l[1], x: q[0], y: q[1], z: zOf(loss(q[0], q[1])), el: document.getElementById(l[0]) };
+    marks = LANDS.map(function (id) {
+      var q = at[id];
+      return { x: q[0], y: q[1], z: zOf(loss(q[0], q[1])), el: document.getElementById(id) };
     });
-    /* The route between markers, draped over the surface. */
-    route = [];
-    for (i = 0; i < marks.length - 1; i++) {
-      var a = marks[i], b = marks[i + 1], seg = new Float32Array(48 * 3);
-      for (j = 0; j < 48; j++) {
-        var t = j / 47, x = lerp(a.x, b.x, t), y = lerp(a.y, b.y, t);
-        seg[j * 3] = x; seg[j * 3 + 1] = y; seg[j * 3 + 2] = zOf(loss(x, y)) + 0.01;
-      }
-      route.push(seg);
-    }
   }
   function haloText(c, text, x, y, alpha, fill) {
     c.lineJoin = "round";
@@ -614,45 +602,6 @@
     c.strokeText(text, x, y);
     c.fillStyle = rgba(fill, alpha);
     c.fillText(text, x, y);
-  }
-  /* The dotted route under the races, the markers and their names over them. */
-  function drawRoute() {
-    if (!marks.length || rise < 1) { return; }
-    var i, q;
-    ctx.setLineDash([2, 5]);
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = rgba(colors.text, 0.45);
-    for (i = 0; i < route.length; i++) {
-      var prog = Math.max(0, Math.min(1, cur.p - (i + 1)));
-      if (prog <= 0) { break; }
-      var seg = route[i], upto = Math.round(prog * 47), started = false;
-      ctx.beginPath();
-      for (q = 0; q <= upto; q++) {
-        var s = project(seg[q * 3], seg[q * 3 + 1], seg[q * 3 + 2]);
-        if (s[2] <= 0) { started = false; continue; }
-        if (started) { ctx.lineTo(s[0], s[1]); } else { ctx.moveTo(s[0], s[1]); started = true; }
-      }
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-  }
-  function drawMarks() {
-    if (!marks.length || rise < 1) { return; }
-    ctx.font = "650 12px " + FONT;
-    ctx.textAlign = "center";
-    marks.forEach(function (m, j) {
-      var d = cur.p - (j + 1), a = d >= 0 ? Math.max(0.45, 1 - d * 0.5) : Math.max(0, 1 + d / 0.7);
-      if (a <= 0.02) { return; }
-      var s = project(m.x, m.y, m.z + 0.01);
-      if (s[2] <= 0) { return; }
-      ctx.strokeStyle = rgba(colors.text, 0.75 * a);
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[0], s[1] - 20); ctx.stroke();
-      ctx.fillStyle = rgba(colors.text, a);
-      ctx.beginPath(); ctx.arc(s[0], s[1], 3.2, 0, Math.PI * 2); ctx.fill();
-      haloText(ctx, m.label, s[0], s[1] - 26, a, colors.text);
-    });
-    ctx.textAlign = "start";
   }
   /* The CV flag stands in the second lowest minimum and follows it on screen. */
   var flag = null;
@@ -896,13 +845,11 @@
       camera();
       drawTerrain();
       drawBox();
-      drawRoute();
       placeFlag();
     } else {
       ctx.drawImage(base, 0, 0, W, H);
     }
     drawRaces(t);
-    if (mode === "3d") { drawMarks(); }
   }
 
   /* The legend: each optimiser's loss in the newest race. */

@@ -7,9 +7,9 @@ on a fixed full screen canvas. Scrolling glides the camera from an overview down
 so the contact section ends on the valley floor. It can be dragged to orbit outside the text panels;
 a click, a tap, the "Drop a ball" button or hovering a project starts SGD, momentum and Adam from one
 point on the same noisy gradients, and the legend under the hero shows each one's loss. Each ball shows
-its final loss when it stops, and a line under the legend keeps the visitor's best. Every section has a
-marker on fitting ground (education on a ridge, projects on a slope, contact on the floor), the camera
-stops beside each one, and a dotted route links those passed. A small CV flag (keyboard reachable) stands
+its final loss when it stops, and a line under the legend keeps the visitor's best. The camera stops at a
+different spot for each section (a ridge, a slope, another valley) and ends on the floor. No section names
+or other text on the map (owner, Dec 2026). A small CV flag (keyboard reachable) stands
 in the second lowest minimum. On load the terrain rises, then the name fades in (theme.js adds `intro`).
 "Save image" draws the current view with the name as a PNG (share sheet on phones). The header pause
 button stops the turning and the races that start by themselves (WCAG 2.2.2), remembered in localStorage.
