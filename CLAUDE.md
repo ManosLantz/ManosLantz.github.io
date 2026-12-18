@@ -2,25 +2,33 @@
 
 Static site, no build step, no external requests. Files: `index.html`, `404.html`,
 `assets/css/style.css`, `assets/js/theme.js` (theme toggle, copy button), `assets/js/hero-net.js`
-(the drifting particle network behind the hero, credited to grewelab.org in the footer), `assets/fonts/`,
+(the neuron culture behind the hero: drifting neurons, dendrite trees that grow and retract, spikes that
+cascade on click or on the "Fire a neuron" button; credited to grewelab.org in the footer), `assets/fonts/`,
 `assets/img/`, `cv/`.
 All internal paths are relative (no leading slash) so the site works at any base URL.
 
 ## Design tokens (`:root` in assets/css/style.css)
 
+Light is a stained slide (H&E), dark is a fluorescence image.
+
 | token  | light   | dark    |
 |--------|---------|---------|
-| bg     | #FAFAF7 | #111316 |
-| text   | #1B1B1B | #E7E6E3 |
-| muted  | #5E6166 | #A0A4AA |
-| rule   | #E4E2DC | #2A2E33 |
-| accent | #1F5C99 | #8DB8E8 |
+| bg     | #F8F1F3 | #17142C |
+| text   | #2B2045 | #EDE8F5 |
+| muted  | #6B6077 | #A9A0BF |
+| rule   | #E8DAE1 | #2E2850 |
+| accent | #B0306A | #FF8CBF |
+
+The hero canvas reads `--net-node`, `--net-link`, `--net-spike`, `--net-dendrite` and `--net-hues`
+(a list of colours, dark only, one per neuron).
 
 Dark mode follows `prefers-color-scheme`; the toggle sets `data-theme` on `<html>` and stores it in localStorage.
-Fonts, self-hosted woff2 (OFL): Source Serif 4 600 for the name and h2s, Inter 400/600 for everything else.
-Body 17px, line-height 1.6, one column, content width 680px. Accent only on links, the toggle and small details.
-No cards, no shadows. The only motion is link hover and the hero particle field, which draws a still frame
-under prefers-reduced-motion. Sections are separated by space plus a thin rule.
+Fonts, self-hosted woff2 (OFL), trimmed to latin: Archivo (wide grotesk, wdth 100 to 125, wght 550 to 800)
+for the name, headings and small UI; Source Serif 4 (text optical size, wght 400 to 600) for reading.
+Body 18px, line-height 1.65, content width 680px, section headings in a left rail above 960px.
+Accent only on links, the toggle and small details. No cards, no shadows, no rules between sections.
+The only motion is the hero culture, which draws a still frame under prefers-reduced-motion
+(the "Fire a neuron" button is hidden then).
 
 ## Section order (keep it)
 
@@ -30,13 +38,14 @@ Education & experience > Outside research > Contact > footer.
 ## Copy rules
 
 - Only facts the owner has supplied. Never invent titles, dates, numbers, results, links or skills. Leave a gap rather than guess.
-- Plain first person, short sentences. No buzzwords (passionate, cutting-edge, leverage). No em dashes.
+- Plain first person, short sentences. No buzzwords (passionate, cutting-edge, leverage). No dashes in prose, no middle dot strings.
 - Career-neutral: never say he is looking for a PhD or a job. No phone number anywhere.
-- Research section: no thesis title, no supervisor names, no results, numbers, plots or code link.
+- Research section: no thesis title, no results, numbers, plots or code link. Supervisor names are allowed (owner, Dec 2026).
+- Facts and wording come from the owner's Agent room (facts.md Verified, D18 answers). Public means no thesis numbers.
 
 ## How to
 
-- **Swap the CV:** replace `cv/Lantzourakis_CV.pdf`, keeping the file name. Every CV link points there. Then update "Last updated".
+- **Swap the CV:** replace `cv/Lantzourakis_CV.pdf`, keeping the file name. Every CV link points there. No phone number in it. Then update "Last updated".
 - **Add a project:** copy an `<article class="project">` block in `index.html`: linked `<h3>`, a 1 to 2 sentence `<p>`, then `<p class="tags">` with tags separated by ` · `. Newest first.
 - **Update "Last updated":** edit the footer line in `index.html` and `404.html`, and `<lastmod>` in `sitemap.xml`.
 - **Change the photo:** square head-and-shoulders crop, eyes about a third from the top. Export `photo-400.webp`, `photo-800.webp` and `photo-800.jpg` to `assets/img/` and regenerate `og-image.png` (1200 x 630, name, headline, photo, site colours).
