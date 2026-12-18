@@ -4,29 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Emmanouil (Manos) Lantzourakis</title>
-  <meta name="description" content="MSc student in machine learning at the University of Crete, working on dendritic neural networks at the Poirazi Lab, IMBB-FORTH.">
+  <meta name="description" content="MSc student in machine learning at the University of Crete, working on sparse dendritic Vision Transformers at the Poirazi Lab, IMBB FORTH.">
   <link rel="canonical" href="https://manoslantz.github.io/">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAFAF7">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111316">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8F1F3">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17142C">
 
   <meta property="og:type" content="website">
   <meta property="og:title" content="Emmanouil (Manos) Lantzourakis">
-  <meta property="og:description" content="MSc student in machine learning at the University of Crete, working on dendritic neural networks at the Poirazi Lab, IMBB-FORTH.">
+  <meta property="og:description" content="MSc student in machine learning at the University of Crete, working on sparse dendritic Vision Transformers at the Poirazi Lab, IMBB FORTH.">
   <meta property="og:url" content="https://manoslantz.github.io/">
   <meta property="og:image" content="https://manoslantz.github.io/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Emmanouil (Manos) Lantzourakis. MSc student in machine learning, working on brain-inspired (dendritic) neural networks.">
+  <meta property="og:image:alt" content="Emmanouil (Manos) Lantzourakis. MSc student in machine learning, working on efficient, brain inspired neural networks.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Emmanouil (Manos) Lantzourakis">
-  <meta name="twitter:description" content="MSc student in machine learning at the University of Crete, working on dendritic neural networks at the Poirazi Lab, IMBB-FORTH.">
+  <meta name="twitter:description" content="MSc student in machine learning at the University of Crete, working on sparse dendritic Vision Transformers at the Poirazi Lab, IMBB FORTH.">
   <meta name="twitter:image" content="https://manoslantz.github.io/og-image.png">
 
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
-  <link rel="preload" href="assets/fonts/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/Archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/SourceSerif4-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/style.css">
   <script src="assets/js/theme.js"></script>
@@ -82,83 +82,97 @@
 
   <main id="main">
     <section class="hero" aria-labelledby="name">
-      <picture>
-        <source type="image/webp" srcset="assets/img/photo-400.webp 400w, assets/img/photo-800.webp 800w" sizes="170px">
-        <img class="hero-photo" src="assets/img/photo-800.jpg" width="170" height="170" alt="Portrait of Emmanouil (Manos) Lantzourakis" fetchpriority="high">
-      </picture>
-      <div class="hero-text">
-        <h1 id="name">Emmanouil (Manos) Lantzourakis</h1>
-        <p class="headline">MSc student in machine learning, working on brain-inspired (dendritic) neural networks.</p>
-        <p class="subline">University of Crete · <a href="https://dendrites.gr/?page_id=265">Poirazi Lab, IMBB-FORTH</a> · Heraklion, Greece</p>
+      <div class="hero-id">
+        <picture>
+          <source type="image/webp" srcset="assets/img/photo-400.webp 400w, assets/img/photo-800.webp 800w" sizes="148px">
+          <img class="hero-photo" src="assets/img/photo-800.jpg" width="148" height="148" alt="Portrait of Emmanouil (Manos) Lantzourakis" fetchpriority="high">
+        </picture>
+        <h1 id="name"><span class="given">Emmanouil (Manos)</span> <span class="family">Lantzourakis</span></h1>
+      </div>
+      <p class="headline">MSc student in machine learning, working on efficient, brain inspired neural networks.</p>
+      <p class="subline">University of Crete and the <a href="https://dendrites.gr/?page_id=265">Poirazi Lab, IMBB FORTH</a>, in Heraklion, Greece.</p>
+      <div class="hero-actions">
         <ul class="icon-links">
-          <li><a href="mailto:lantzourakise@gmail.com"><svg class="icon" aria-hidden="true"><use href="#icon-mail"/></svg>Email</a></li>
+          <li><a href="mailto:manosmanos256@gmail.com"><svg class="icon" aria-hidden="true"><use href="#icon-mail"/></svg>Email</a></li>
           <li><a href="cv/Lantzourakis_CV.pdf"><svg class="icon" aria-hidden="true"><use href="#icon-file"/></svg>CV (PDF)</a></li>
           <li><a href="https://github.com/ManosLantz"><svg class="icon icon-fill" aria-hidden="true"><use href="#icon-github"/></svg>GitHub</a></li>
           <li><a href="https://www.linkedin.com/in/emmanouil-lantzourakis/"><svg class="icon icon-fill" aria-hidden="true"><use href="#icon-linkedin"/></svg>LinkedIn</a></li>
         </ul>
+        <button id="fire-neuron" class="fire-button" type="button"><span class="dot" aria-hidden="true"></span>Fire a neuron</button>
       </div>
     </section>
 
     <section id="about" class="section" aria-labelledby="about-heading">
       <h2 id="about-heading">About</h2>
-      <p>I’m an electrical and computer engineer doing an MSc in Data Analysis and Machine Statistical Learning at the University of Crete. My thesis, in the Poirazi Lab at IMBB-FORTH, is on dendritic neural networks, sparse networks wired like real neurons, and whether they can make deep-learning models smaller without making them worse.</p>
+      <p>I’m an electrical and computer engineer who came to machine learning after my Diploma, and I’m now doing an MSc in Data Analysis and Machine Statistical Learning at the University of Crete. I work on neural networks that do more per weight. I test the main designs at the same number of weights as the standard model, next to matched controls, with paired seeds and confidence intervals, and much of what I learned came from controls that took claims away.</p>
     </section>
 
     <section id="research" class="section" aria-labelledby="research-heading">
       <h2 id="research-heading">Research</h2>
-      <p class="meta">MSc thesis · Poirazi Lab, IMBB-FORTH · 2026–present</p>
-      <p>Dendritic artificial neural networks (<a href="https://arxiv.org/abs/2404.03708">Chavlis &amp; Poirazi, 2024</a>) borrow the layout of real neurons: each dendrite sees only a small subset of the inputs and passes its result on to a soma. My thesis tests them as building blocks inside larger vision models, compared with dense and sparse layers at controlled parameter budgets.</p>
-      <p class="small-line"><span class="label">Interests</span>Brain-inspired (dendritic) neural networks · Parameter-efficient and sparse architectures · Edge and neuromorphic AI</p>
+      <p class="meta">MSc thesis, Poirazi Lab, IMBB FORTH, since September 2026</p>
+      <p>For my MSc thesis at the <a href="https://dendrites.gr/?page_id=265">Poirazi Lab</a>, IMBB FORTH, I build sparse dendritic wiring, inspired by real neurons, into Vision Transformers, to get more accuracy per weight. In a real neuron, inputs arrive on dendrites, branches that each combine a few inputs before the cell sums them, and my layers start from the <a href="https://arxiv.org/abs/2404.03708">lab’s published model</a> of this idea. I wrote custom Triton GPU kernels to train these models on a GPU cluster, with matched controls at the same weight count and several seeds for the main comparisons. The thesis is expected in spring 2027, and results will follow once the lab approves them.</p>
+      <p>Supervisor Prof. Panayiota Poirazi, co supervisor Dr. Spyros Chavlis.</p>
+      <p class="small-line"><strong>Library</strong> A PyTorch and Triton library for dendritic layers. It reimplements the lab’s published dendritic network and matches its reported MNIST results (5 seeds). Release pending lab approval.</p>
+      <p class="small-line"><strong>Interests</strong> Efficient Transformers and language models, structured sparsity, brain inspired networks, GPU kernels and NeuroAI.</p>
     </section>
 
     <section id="projects" class="section" aria-labelledby="projects-heading">
       <h2 id="projects-heading">Projects</h2>
       <article class="project">
-        <h3><a href="https://github.com/ManosLantz/f1-lap-time-prediction">F1 lap-time forecasting</a></h3>
-        <p>An end-to-end ML pipeline on FastF1 data (2022–2025) that predicts next-lap times: feature engineering, XGBoost and random-forest ensembles tuned with Optuna, and leave-one-race-out cross-validation so no track leaks from training into testing.</p>
-        <p class="tags">Python · pandas · scikit-learn · XGBoost · Optuna · FastF1</p>
+        <h3><a href="https://github.com/ManosLantz/Growing_dendrites">Growing dendrites</a></h3>
+        <p>A network that grows its own neurons, dendrites and synapses by least squares, a CS573 course project I built out of curiosity. 73% on CIFAR-10 with 9.9k learned parameters on fixed wavelet features, about 2 points above a linear model with the same budget.</p>
+      </article>
+      <article class="project">
+        <h3><a href="https://github.com/ManosLantz/to-lift-or-not-to-lift">Lift or no lift</a></h3>
+        <p>Judges powerlifting attempts from competition video, my course project for CS472 Computer Vision. Balanced accuracy 0.69 on a competition it never saw, where guessing scores 0.50.</p>
+        <p class="built">Built with Python, PyTorch, YOLO pose, SAM 3D Body, OpenCV and scikit-learn.</p>
+      </article>
+      <article class="project">
+        <h3><a href="https://github.com/ManosLantz/f1-lap-time-prediction">F1 lap time forecasting</a></h3>
+        <p>A full ML pipeline on FastF1 data (2022 to 2025) that predicts next lap times. Feature engineering, XGBoost and random forest ensembles tuned with Optuna, and leave one race out cross validation, so no track leaks from training into testing.</p>
+        <p class="built">Built with Python, pandas, scikit-learn, XGBoost, Optuna and FastF1.</p>
       </article>
       <article class="project">
         <h3><a href="https://griffinsrugby.gr">griffinsrugby.gr</a></h3>
-        <p>The website of the Heraklion Griffins rugby club, which I designed, built and maintain (2026–present). Bilingual (Greek/English), with roster, news, gallery and training info.</p>
-        <p class="tags">Design · Web development · EN/GR</p>
+        <p>The website of the Heraklion Griffins rugby club, which I designed, built and maintain, since 2026. Greek and English, with roster, news, gallery and training info.</p>
       </article>
     </section>
 
     <section id="experience" class="section" aria-labelledby="experience-heading">
-      <h2 id="experience-heading">Education &amp; experience</h2>
+      <h2 id="experience-heading">Education and experience</h2>
       <ol class="timeline" role="list">
         <li>
-          <p class="when">2025–2027 (expected)</p>
+          <p class="when">Sep 2025 to spring 2027 (expected)</p>
           <div class="what">
             <p class="title">MSc, Data Analysis and Machine Statistical Learning</p>
-            <p>University of Crete (Dept. of Mathematics and Applied Mathematics), Heraklion. Thesis at the Poirazi Lab, IMBB-FORTH.</p>
+            <p>University of Crete (Dept. of Mathematics and Applied Mathematics), Heraklion. Average 8.9 out of 10, Machine Learning 10, Deep Generative Learning 9.5. Taught and examined in English. Thesis at the Poirazi Lab, IMBB FORTH.</p>
           </div>
         </li>
         <li>
-          <p class="when">May–Jul 2025</p>
+          <p class="when">May to Jul 2025</p>
           <div class="what">
-            <p class="title">Electrical Engineering Intern, BIOPIX DNA Technology S.A.</p>
-            <p>Helped set up experiments and measurements, analysed measurement data, and wrote C++ for Arduino.</p>
+            <p class="title">R&amp;D Intern, Biopix-T DNA Technologies</p>
+            <p>Heraklion. Built Arduino and Raspberry Pi experiment setups, helped run experiments and measurements, analysed the measurement data, and wrote C++ for Arduino.</p>
           </div>
         </li>
         <li>
-          <p class="when">Jan–Oct 2024</p>
+          <p class="when">Jan to Oct 2024</p>
           <div class="what">
             <p class="title">Compulsory military service, Hellenic Army, Cyprus</p>
             <p>IT support in the research and information office.</p>
           </div>
         </li>
         <li>
-          <p class="when">2023</p>
+          <p class="when">Sep 2017 to Oct 2023</p>
           <div class="what">
-            <p class="title">Diploma (5-year integrated MEng), Electrical and Computer Engineering</p>
-            <p>Technical University of Crete, Chania. Thesis: “Experimental investigation of shunted piezoelectric circuits for the damping of mechanical oscillations” (supervisor: Prof. Georgios Stavroulakis). Licensed engineer, Technical Chamber of Greece (TEE).</p>
+            <p class="title">Diploma (5 year integrated MEng), Electrical and Computer Engineering</p>
+            <p>Technical University of Crete, Chania. Licensed engineer, Technical Chamber of Greece (TEE).</p>
           </div>
         </li>
       </ol>
-      <p class="small-line"><span class="label">Tools</span>Python (PyTorch, NumPy, pandas, scikit-learn), R, C/C++, Java, SQL, Git, Linux, LaTeX</p>
-      <p class="small-line"><span class="label">Languages</span>Greek (native), English (C2, ECPE)</p>
+      <p class="small-line"><strong>Awards</strong> Distinctions in the Hellenic Mathematical Society national mathematics competitions, Thales round 2012 to 2015 and 2017, Euclid round 2017.</p>
+      <p class="small-line"><strong>Tools</strong> Python (PyTorch, NumPy, pandas, scikit-learn), Triton, R, C and C++, Java, SQL, Git, Linux, Slurm, LaTeX</p>
+      <p class="small-line"><strong>Languages</strong> Greek (native), English (C2, Certificate of Proficiency in English, University of Michigan)</p>
     </section>
 
     <section id="outside" class="section" aria-labelledby="outside-heading">
@@ -171,8 +185,8 @@
       <ul class="contact-list">
         <li>
           <svg class="icon" aria-hidden="true"><use href="#icon-mail"/></svg>
-          <a href="mailto:lantzourakise@gmail.com">lantzourakise@gmail.com</a>
-          <button id="copy-email" class="copy-button" type="button" data-copy="lantzourakise@gmail.com" aria-label="Copy email address">Copy</button>
+          <a href="mailto:manosmanos256@gmail.com">manosmanos256@gmail.com</a>
+          <button id="copy-email" class="copy-button" type="button" data-copy="manosmanos256@gmail.com" aria-label="Copy email address">Copy</button>
           <span id="copy-status" class="copy-status" role="status" aria-live="polite"></span>
         </li>
         <li>
@@ -188,7 +202,7 @@
   </main>
 
   <footer class="site-footer">
-    <p>© 2026 Emmanouil Lantzourakis · Last updated September 2026</p>
+    <p>© 2026 Emmanouil Lantzourakis. Last updated December 2026.</p>
     <p class="credit">Hero animation inspired by <a href="https://grewelab.org/">grewelab.org</a>.</p>
   </footer>
 </body>
