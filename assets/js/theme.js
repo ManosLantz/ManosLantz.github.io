@@ -6,6 +6,13 @@
   try { stored = localStorage.getItem(KEY); } catch (e) { /* storage blocked */ }
   if (stored === "light" || stored === "dark") { root.setAttribute("data-theme", stored); }
 
+  /* The name fades in after the landscape rises (hero-descent.js adds intro-done).
+     If that script never runs, the name shows anyway. */
+  if (!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+    root.classList.add("intro");
+    setTimeout(function () { root.classList.add("intro-done"); }, 2600);
+  }
+
   function isDark() {
     var t = root.getAttribute("data-theme");
     if (t === "dark" || t === "light") { return t === "dark"; }

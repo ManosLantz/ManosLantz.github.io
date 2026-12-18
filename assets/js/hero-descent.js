@@ -6,8 +6,13 @@
    valley floor. Click or tap the terrain, press "Drop a ball", or hover a
    project, and three optimisers start from that point and race downhill on the
    same noisy gradients: SGD, SGD with momentum, and Adam. The legend in the
-   hero shows each one's loss. A small CV flag stands in the second lowest
-   minimum.
+   hero shows each one's loss. Each ball shows its final loss when it settles,
+   and a small note keeps the best loss so far while someone is playing. As
+   the camera goes down, every section gets a marker on the terrain (education
+   on a ridge, projects on a slope, contact on the valley floor) and a dotted
+   route links the ones passed. A small CV flag stands in the second lowest
+   minimum. On load the terrain rises out of a flat plane, then the name fades
+   in. "Save image" makes a picture of the current view with the name on it.
    With reduced motion, without WebGL, or on a device too slow for it, the same
    surface is drawn as a flat contour map instead, and with reduced motion each
    race is drawn complete with no animation.
@@ -41,11 +46,19 @@
   var MAX_RACES = 4;
   var NOISE = 0.35;          /* gradient noise, the same sample for all three */
   var OPTS = ["sgd", "momentum", "adam"];
+  var NAMES = { sgd: "SGD", momentum: "Momentum", adam: "Adam" };
+  var INTRO = 1100;          /* ms for the terrain to rise on load */
+  /* Section markers, in page order, and the kind of ground each one stands on. */
+  var LANDS = [["about", "About"], ["research", "Research"], ["projects", "Projects"], ["experience", "Education"], ["outside", "Outside research"], ["contact", "Contact"]];
+  var FONT = "Archivo, system-ui, -apple-system, \"Segoe UI\", sans-serif";
 
   var mode = "2d";
   var W = 0, H = 0, A = 1, dpr = 1;
   var feats = [], grid = null, nx = 0, ny = 0, fmin = 0, fspan = 1, minAt = null, cvAt = null;
   var colors = {}, races = [], raf = null, lastRaceEnd = 0, lastLegend = 0;
+  var rise = 1, introT0 = 0, introDone = false;
+  var marks = [], route = [], keyY = [0], states = [], side = 0;
+  var best = null, drops = 0, chip = null, chipTimer = 0;
   var seed = parseInt(canvas.getAttribute("data-seed"), 10);
   if (!(seed > 0)) { seed = 1 + Math.floor(Math.random() * 2147483000); }
 
@@ -70,6 +83,7 @@
     colors = {
       bg: hexToRgb(v("--bg") || "#F3F5F8"),
       text: hexToRgb(v("--text") || "#131C2E"),
+      muted: hexToRgb(v("--muted") || "#526073"),
       ramp: (v("--land-ramp") || "#1D3F6E, #C9C25A").split(",").map(hexToRgb),
       line: parseFloat(v("--land-line")) || 0.5,
       fill: parseFloat(v("--land-fill")) || 0,
@@ -246,14 +260,14 @@
   var gl = null, prog = null, uni = {}, nIndex = 0, glScale = 1, glCap = 1.5;
   /* Where the camera is now (cur) and where scrolling wants it (the goal is worked out each frame). */
   var cam = { yaw: rand(0, Math.PI * 2), pitchUser: 0, dist0: 6, sx0: 0, sy0: 0, eye: [0, 0, 0], fwd: [0, 0, 0], right: [0, 0, 0], up: [0, 0, 0], mvp: new Float32Array(16) };
-  var cur = { s: 0, tx: 0, ty: 0, tz: 0.3, dist: 6, pitch: 0.6, sx: 0, sy: 0 };
+  var cur = { s: 0, p: 0, tx: 0, ty: 0, tz: 0.3, dist: 6, pitch: 0.6, sx: 0, sy: 0 };
   var spinVel = 0, lastDrag = -1e9, frameTimes = [];
 
   var VS = [
     "attribute vec3 aPos; attribute vec3 aNor; attribute float aL;",
-    "uniform mat4 uMVP;",
+    "uniform mat4 uMVP; uniform float uRise;",
     "varying float vL; varying vec3 vNor; varying vec2 vXY;",
-    "void main() { vL = aL; vNor = aNor; vXY = aPos.xy; gl_Position = uMVP * vec4(aPos, 1.0); }"
+    "void main() { vL = aL; vNor = mix(vec3(0.0, 0.0, 1.0), aNor, uRise); vXY = aPos.xy; gl_Position = uMVP * vec4(aPos.xy, aPos.z * uRise, 1.0); }"
   ].join("\n");
   var FS = [
     "#extension GL_OES_standard_derivatives : enable",
@@ -298,7 +312,7 @@
     prog = gl.createProgram();
     gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { gl = null; return false; }
-    ["uMVP", "uRamp", "uFill", "uLine", "uGrid", "uLight"].forEach(function (n) { uni[n] = gl.getUniformLocation(prog, n); });
+    ["uMVP", "uRise", "uRamp", "uFill", "uLine", "uGrid", "uLight"].forEach(function (n) { uni[n] = gl.getUniformLocation(prog, n); });
     glCanvas.addEventListener("webglcontextlost", function (e) { e.preventDefault(); fallback(); });
     return true;
   }
@@ -330,6 +344,7 @@
     cvAt = kept.length > 1 ? [kept[1][1], kept[1][2]] : null;
     var z = new Float32Array(N * N);
     for (k = 0; k < N * N; k++) { ls[k] = (raw[k] - fmin) / fspan; z[k] = zOf(ls[k]); }
+    pickLandmarks(ls);
     var h = 2 / (N - 1);
     for (j = 0, k = 0; j < N; j++) {
       for (i = 0; i < N; i++, k++) {
@@ -401,18 +416,51 @@
     var max = Math.max(1, root.scrollHeight - window.innerHeight);
     return Math.max(0, Math.min(1, (window.pageYOffset || root.scrollTop) / max));
   }
+  function scrollTop() { return window.pageYOffset || root.scrollTop || 0; }
+  /* Where the camera should be for each section: the overview for the hero,
+     then each section's marker, held beside the text panels where there is
+     room, and last the valley floor below the contact panel. */
+  function buildKeys() {
+    if (mode !== "3d" || !marks.length) { return; }
+    var max = Math.max(1, root.scrollHeight - H), y0 = scrollTop();
+    var first = document.querySelector(".section"), R = first ? first.getBoundingClientRect().right : W;
+    side = W - R >= 110 ? (R + W) / W - 1 : 0;
+    keyY = [0];
+    states = [{ tx: 0, ty: 0, tz: 0.3, dist: cam.dist0, pitch: 0.6, sx: cam.sx0, sy: cam.sy0 }];
+    marks.forEach(function (m, j) {
+      var last = j === marks.length - 1, y = max;
+      if (!last && m.el) {
+        var r = m.el.getBoundingClientRect();
+        y = r.top + y0 + r.height / 2 - H / 2;
+      }
+      keyY.push(Math.min(max, Math.max(keyY[keyY.length - 1] + 40, y)));
+      states.push(last ?
+        { tx: m.x, ty: m.y, tz: 0.04, dist: cam.dist0 * 0.42, pitch: 1.02, sx: 0, sy: -0.36 } :
+        { tx: m.x, ty: m.y, tz: m.z, dist: cam.dist0 * (side ? 0.5 : 0.6), pitch: 0.82, sx: side, sy: side ? 0.1 : 0.45 });
+    });
+  }
+  /* How far along the sections we are: 0 at the top, 1 at the first section, and so on. */
+  function routeParam() {
+    var y = scrollTop(), n = keyY.length;
+    if (n < 2 || y <= keyY[0]) { return 0; }
+    for (var i = 0; i < n - 1; i++) {
+      if (y < keyY[i + 1]) { return i + (y - keyY[i]) / Math.max(1, keyY[i + 1] - keyY[i]); }
+    }
+    return n - 1;
+  }
   /* Glide toward the camera that this scroll position asks for. */
   function steer(dt) {
     var k = dt < 0 ? 1 : 1 - Math.exp(-dt / 260);
     cur.s += (scrollShare() - cur.s) * k;
-    var e = cur.s * cur.s * (3 - 2 * cur.s);
-    var goal = {
-      tx: lerp(0, minAt[0], e), ty: lerp(0, minAt[1], e), tz: lerp(0.3, 0.04, e),
-      dist: lerp(cam.dist0, cam.dist0 * 0.42, e),
-      pitch: Math.max(0.3, Math.min(1.3, lerp(0.6, 1.02, e) + cam.pitchUser)),
-      sx: lerp(cam.sx0, 0, e), sy: lerp(cam.sy0, -0.32, e)
-    };
-    for (var key in goal) { cur[key] = dt < 0 ? goal[key] : cur[key] + (goal[key] - cur[key]) * Math.min(1, k * 1.4); }
+    cur.p += (routeParam() - cur.p) * k;
+    if (!states.length) { states = [{ tx: 0, ty: 0, tz: 0.3, dist: cam.dist0, pitch: 0.6, sx: cam.sx0, sy: cam.sy0 }]; }
+    var n = states.length - 1, p = Math.max(0, Math.min(n, cur.p)), i = Math.max(0, Math.min(n - 1, Math.floor(p))), f = Math.max(0, Math.min(1, p - i));
+    f = f * f * (3 - 2 * f);
+    var a = states[i], b = states[i + 1] || a, goal = {}, key;
+    for (key in a) { goal[key] = lerp(a[key], b[key], f); }
+    goal.pitch = Math.max(0.3, Math.min(1.3, goal.pitch + cam.pitchUser));
+    goal.dist *= 1 + 0.18 * (1 - rise);
+    for (key in goal) { cur[key] = dt < 0 ? goal[key] : cur[key] + (goal[key] - cur[key]) * Math.min(1, k * 1.4); }
   }
   function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
   function norm(a) { var l = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]); return [a[0] / l, a[1] / l, a[2] / l]; }
@@ -438,6 +486,7 @@
   /* World to screen. The third value is the clip w, negative behind the camera. */
   function project(x, y, z) {
     var m = cam.mvp;
+    z *= rise;
     var cx = m[0] * x + m[4] * y + m[8] * z + m[12];
     var cy = m[1] * x + m[5] * y + m[9] * z + m[13];
     var cw = m[3] * x + m[7] * y + m[11] * z + m[15];
@@ -450,7 +499,7 @@
     var e = cam.eye, step = cur.dist / 300, prev = 0;
     function below(t) {
       var x = e[0] + d[0] * t, y = e[1] + d[1] * t, z = e[2] + d[2] * t;
-      return Math.abs(x) <= 1 && Math.abs(y) <= 1 && z <= zOf(loss(x, y));
+      return Math.abs(x) <= 1 && Math.abs(y) <= 1 && z <= zOf(loss(x, y)) * rise;
     }
     for (var t = 0.2; t < cur.dist * 2.2; t += step) {
       if (below(t)) {
@@ -467,6 +516,7 @@
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(prog);
     gl.uniformMatrix4fv(uni.uMVP, false, cam.mvp);
+    gl.uniform1f(uni.uRise, rise);
     /* Depth first, then colour only where the surface is nearest, so the
        see through terrain never shows its own back side in stripes. */
     gl.colorMask(false, false, false, false);
@@ -503,6 +553,101 @@
       ctx.beginPath(); ctx.arc(m[0], m[1], 70, 0, Math.PI * 2); ctx.fill();
     }
   }
+  /* Section markers. Each one is put on the kind of ground that fits it, apart
+     from the others: education on the highest ridge, research in another
+     valley, projects on a steep slope, about on high ground near the middle,
+     outside research on a flat shelf, contact on the valley floor. */
+  function pickLandmarks(ls) {
+    var N = MESH, h = 2 / (N - 1), g = new Float32Array(N * N), i, j, k;
+    for (j = 1; j < N - 1; j++) {
+      for (i = 1; i < N - 1; i++) {
+        k = j * N + i;
+        g[k] = Math.hypot(ls[k + 1] - ls[k - 1], ls[k + N] - ls[k - N]) / (2 * h);
+      }
+    }
+    var chosen = [minAt].concat(cvAt ? [cvAt] : []);
+    function xy(k) { return [-1 + (k % N) * h, -1 + Math.floor(k / N) * h]; }
+    function bestPoint(score, ok) {
+      for (var d = 0.34; d > 0.1; d -= 0.08) {
+        var bk = -1, bs = -Infinity;
+        for (var k = 0; k < N * N; k++) {
+          var q = xy(k);
+          if (Math.abs(q[0]) > 0.72 || Math.abs(q[1]) > 0.72 || !ok(k)) { continue; }
+          if (!chosen.every(function (c) { return Math.hypot(c[0] - q[0], c[1] - q[1]) > d; })) { continue; }
+          var sc = score(k, q);
+          if (sc > bs) { bs = sc; bk = k; }
+        }
+        if (bk >= 0) { chosen.push(xy(bk)); return xy(bk); }
+      }
+      return [0, 0];
+    }
+    var all = function () { return true; };
+    var at = {
+      experience: bestPoint(function (k) { return ls[k]; }, all),
+      research: bestPoint(function (k) { return -ls[k]; }, all),
+      projects: bestPoint(function (k) { return g[k]; }, function (k) { return ls[k] > 0.25 && ls[k] < 1; }),
+      about: bestPoint(function (k, q) { return ls[k] - 1.2 * Math.hypot(q[0], q[1]); }, all),
+      outside: bestPoint(function (k) { return -g[k] + 0.3 * ls[k]; }, function (k) { return ls[k] > 0.3 && ls[k] < 0.9; }),
+      contact: minAt
+    };
+    marks = LANDS.map(function (l) {
+      var q = at[l[0]];
+      return { id: l[0], label: l[1], x: q[0], y: q[1], z: zOf(loss(q[0], q[1])), el: document.getElementById(l[0]) };
+    });
+    /* The route between markers, draped over the surface. */
+    route = [];
+    for (i = 0; i < marks.length - 1; i++) {
+      var a = marks[i], b = marks[i + 1], seg = new Float32Array(48 * 3);
+      for (j = 0; j < 48; j++) {
+        var t = j / 47, x = lerp(a.x, b.x, t), y = lerp(a.y, b.y, t);
+        seg[j * 3] = x; seg[j * 3 + 1] = y; seg[j * 3 + 2] = zOf(loss(x, y)) + 0.01;
+      }
+      route.push(seg);
+    }
+  }
+  function haloText(c, text, x, y, alpha, fill) {
+    c.lineJoin = "round";
+    c.strokeStyle = rgba(colors.bg, 0.9 * alpha);
+    c.lineWidth = 4;
+    c.strokeText(text, x, y);
+    c.fillStyle = rgba(fill, alpha);
+    c.fillText(text, x, y);
+  }
+  function drawMarks() {
+    if (!marks.length || rise < 1) { return; }
+    var i, q;
+    ctx.setLineDash([2, 5]);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = rgba(colors.text, 0.45);
+    for (i = 0; i < route.length; i++) {
+      var prog = Math.max(0, Math.min(1, cur.p - (i + 1)));
+      if (prog <= 0) { break; }
+      var seg = route[i], upto = Math.round(prog * 47), started = false;
+      ctx.beginPath();
+      for (q = 0; q <= upto; q++) {
+        var s = project(seg[q * 3], seg[q * 3 + 1], seg[q * 3 + 2]);
+        if (s[2] <= 0) { started = false; continue; }
+        if (started) { ctx.lineTo(s[0], s[1]); } else { ctx.moveTo(s[0], s[1]); started = true; }
+      }
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.font = "650 12px " + FONT;
+    ctx.textAlign = "center";
+    marks.forEach(function (m, j) {
+      var d = cur.p - (j + 1), a = d >= 0 ? Math.max(0.45, 1 - d * 0.5) : Math.max(0, 1 + d / 0.7);
+      if (a <= 0.02) { return; }
+      var s = project(m.x, m.y, m.z + 0.01);
+      if (s[2] <= 0) { return; }
+      ctx.strokeStyle = rgba(colors.text, 0.75 * a);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[0], s[1] - 20); ctx.stroke();
+      ctx.fillStyle = rgba(colors.text, a);
+      ctx.beginPath(); ctx.arc(s[0], s[1], 3.2, 0, Math.PI * 2); ctx.fill();
+      haloText(ctx, m.label, s[0], s[1] - 26, a, colors.text);
+    });
+    ctx.textAlign = "start";
+  }
   /* The CV flag stands in the second lowest minimum and follows it on screen. */
   var flag = null;
   function makeFlag() {
@@ -513,17 +658,21 @@
     flag.className = "cv-flag";
     flag.href = cvLink.getAttribute("href");
     flag.textContent = "CV";
-    flag.setAttribute("aria-hidden", "true");
-    flag.tabIndex = -1;
+    flag.setAttribute("aria-label", "CV (PDF)");
     document.body.appendChild(flag);
   }
   function placeFlag() {
     if (!flag) { return; }
     if (mode !== "3d" || !cvAt) { flag.style.display = "none"; return; }
     var p = project(cvAt[0], cvAt[1], zOf(loss(cvAt[0], cvAt[1])));
-    var on = p[2] > 0 && p[0] > 20 && p[0] < W - 20 && p[1] > 60 && p[1] < H - 10 && open(p[0] + 8, p[1] - 30) && open(p[0], p[1] - 4);
+    /* With keyboard focus it stays in view, so focus never vanishes. */
+    var focused = document.activeElement === flag;
+    var on = focused || (rise >= 1 && p[2] > 0 && p[0] > 20 && p[0] < W - 20 && p[1] > 60 && p[1] < H - 10 && open(p[0] + 8, p[1] - 30) && open(p[0], p[1] - 4));
     flag.style.display = on ? "" : "none";
-    if (on) { flag.style.transform = "translate(" + Math.round(p[0]) + "px," + Math.round(p[1]) + "px)"; }
+    if (on) {
+      var x = Math.max(20, Math.min(W - 60, p[0])), y = Math.max(60, Math.min(H - 10, p[1]));
+      flag.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
+    }
   }
   function switchTo3d() {
     mode = "3d";
@@ -533,9 +682,17 @@
     size3d();
     buildMesh();
     glColors();
+    buildKeys();
+    if (!reduce && !introDone) { rise = 0; introT0 = now(); }
     steer(-1);
     makeFlag();
     races = [];
+  }
+  function finishIntro() {
+    rise = 1;
+    if (introDone) { return; }
+    introDone = true;
+    root.classList.add("intro-done");
   }
   function fallback() {
     if (mode !== "3d") { return; }
@@ -543,6 +700,7 @@
     gl = null;
     root.classList.remove("land-3d");
     if (glCanvas) { glCanvas.hidden = true; }
+    finishIntro();
     placeFlag();
     size2d(); drawBase();
     if (reduce) { firstRace(); } else { draw(now()); }
@@ -551,7 +709,7 @@
   /* ---------- Races ---------- */
   /* The same start and the same noise for all three. */
   function race(x, y) {
-    var g = [0, 0], paths = {}, zs = {}, k;
+    var g = [0, 0], paths = {}, zs = {}, final = {}, k;
     var noise = [];
     for (k = 0; k < MAX_STEPS; k++) { noise.push([gauss() * NOISE, gauss() * NOISE]); }
     var lim = mode === "3d" ? 1 : 1.05;
@@ -581,19 +739,24 @@
         pts.push(px, py);
       }
       paths[name] = pts;
+      final[name] = Math.max(0, loss(px, py));
       if (mode === "3d") {
         var z = new Float32Array(pts.length / 2);
         for (var i = 0; i < z.length; i++) { z[i] = zOf(loss(pts[i * 2], pts[i * 2 + 1])) + 0.012; }
         zs[name] = z;
       }
     });
-    var longest = 0;
-    OPTS.forEach(function (n) { longest = Math.max(longest, paths[n].length / 2 - 1); });
-    return { x: x, y: y, paths: paths, zs: zs, steps: longest, t0: now(), done: 0 };
+    var longest = 0, low = "sgd";
+    OPTS.forEach(function (n) {
+      longest = Math.max(longest, paths[n].length / 2 - 1);
+      if (final[n] < final[low]) { low = n; }
+    });
+    return { x: x, y: y, paths: paths, zs: zs, final: final, low: low, settled: {}, steps: longest, t0: now(), done: 0 };
   }
-  function startRace(w) {
+  function startRace(w, user) {
     if (!w) { return; }
     var r = race(w[0], w[1]);
+    r.user = !!user;
     if (reduce) { r.t0 = -1e9; races = [r]; draw(now()); updateLegend(r, now(), true); return; }
     races.push(r);
     while (races.length > MAX_RACES) { races.shift(); }
@@ -602,7 +765,7 @@
   /* World point under a screen point, in either mode. */
   function under(px, py) { return mode === "3d" ? pickTerrain(px, py) : toWorld(px, py); }
   /* True where nothing but the landscape is on screen. */
-  var COVER = ".section, .site-footer, .site-header, .hero-id, .headline, .subline, .hero-actions";
+  var COVER = ".section, .site-footer, .site-header, .hero-id, .headline, .subline, .hero-actions, .best-chip";
   function open(px, py) {
     var el = document.elementFromPoint ? document.elementFromPoint(px, py) : null;
     return !el || !el.closest || !el.closest(COVER);
@@ -647,13 +810,55 @@
     ctx.stroke();
     return p;
   }
+  function drawLabels(list) {
+    if (!list.length) { return; }
+    list.sort(function (a, b) { return a.y - b.y; });
+    for (var i = 1; i < list.length; i++) {
+      var a = list[i - 1], b = list[i];
+      if (Math.abs(a.x - b.x) < 60 && b.y - a.y < 14) { b.y = a.y + 14; }
+    }
+    ctx.font = "650 11px " + FONT;
+    ctx.textAlign = "start";
+    list.forEach(function (l) { if (l.a > 0.02) { haloText(ctx, l.text, l.x + 9, l.y + 4, l.a, l.c); } });
+  }
+  /* The best loss any ball reached in the races this visitor started. It shows
+     while they play and goes away a while after their last ball stops. */
+  function noteBest(r) {
+    drops++;
+    if (!best || r.final[r.low] < best.val) { best = { val: r.final[r.low], opt: r.low }; }
+    if (!chip) {
+      chip = document.createElement("p");
+      chip.className = "best-chip";
+      chip.setAttribute("role", "status");
+      document.body.appendChild(chip);
+    }
+    chip.textContent = bestText(true);
+    chip.classList.add("on");
+    tuckChip();
+    clearTimeout(chipTimer);
+    chipTimer = setTimeout(function () { chip.classList.remove("on"); }, 8000);
+  }
+  /* Where the side margin is too narrow for it, the note only shows while the
+     hero is in view, so it never sits on top of the text. */
+  function tuckChip() {
+    if (!chip) { return; }
+    var first = document.querySelector(".section");
+    var roomy = first && first.getBoundingClientRect().left > chip.offsetWidth + 24;
+    chip.classList.toggle("tucked", !roomy && hero.getBoundingClientRect().bottom < H * 0.85);
+  }
+  function bestText(count) {
+    var tail = count && drops > 1 ? " in " + drops + " drops" : "";
+    if (best.val < 0.0005) { return "Global minimum found by " + NAMES[best.opt] + tail; }
+    return "Best so far " + best.val.toFixed(3) + " (" + NAMES[best.opt] + ")" + tail;
+  }
   function drawRaces(t) {
+    var labels = [];
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
     races.forEach(function (r) {
       var shown = stepsShown(r, t), alpha = 1;
       if (shown >= r.steps) {
-        if (!r.done) { r.done = t; }
+        if (!r.done) { r.done = t; if (r.user) { noteBest(r); } }
         alpha = reduce ? 1 : 1 - Math.max(0, Math.min(1, (t - r.done - HOLD) / FADE));
       }
       r.alpha = alpha;
@@ -668,8 +873,15 @@
         ctx.strokeStyle = rgba(colors.bg, alpha);
         ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(p[0], p[1], 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        /* Once this ball has stopped, its final loss appears beside it. */
+        if (shown >= r.paths[name].length / 2 - 1) {
+          if (!r.settled[name]) { r.settled[name] = t; }
+          var la = reduce ? alpha : alpha * Math.min(1, (t - r.settled[name]) / 300);
+          labels.push({ x: p[0], y: p[1], c: c, a: la, text: r.final[name].toFixed(3) });
+        }
       });
     });
+    drawLabels(labels);
     races = races.filter(function (r) { return r.alpha === undefined || r.alpha > 0; });
   }
   function draw(t) {
@@ -678,6 +890,7 @@
       camera();
       drawTerrain();
       drawBox();
+      drawMarks();
       placeFlag();
     } else {
       ctx.drawImage(base, 0, 0, W, H);
@@ -714,12 +927,18 @@
         if (frameTimes.length === 150) {
           var s = frameTimes.slice(30).sort(function (a, b) { return a - b; });
           if (s[Math.floor(s.length / 2)] > 40) {
-            if (glCap > 1 && dpr > 1) { glCap = 1; frameTimes = []; size3d(); }
+            if (glCap > 1 && dpr > 1) { glCap = 1; frameTimes = []; size3d(); buildKeys(); }
             else { fallback(); start(); return; }
           }
         }
       }
-      if (!drag) {
+      if (rise < 1) {
+        var u = Math.min(1, (t - introT0) / INTRO);
+        rise = 1 - Math.pow(1 - u, 3);
+        if (u >= 1) { finishIntro(); }
+      }
+      /* The terrain holds still while the CV flag has keyboard focus. */
+      if (!drag && !(flag && document.activeElement === flag)) {
         cam.yaw += spinVel * dt;
         spinVel *= Math.exp(-dt / 450);
         if (t - lastDrag > 2500) { cam.yaw += SPIN * dt / 1000; }
@@ -760,14 +979,18 @@
   } else {
     size2d(); drawBase();
   }
-  lastRaceEnd = now() - IDLE + 700;
+  lastRaceEnd = now() - IDLE + 700 + (mode === "3d" && !reduce ? INTRO : 0);
+  if (mode !== "3d") { setTimeout(finishIntro, 120); }
   if (reduce) { firstRace(); } else { draw(now()); start(); }
+  /* Section positions move once fonts and images settle. */
+  if (document.fonts && document.fonts.ready) { document.fonts.ready.then(buildKeys); }
+  window.addEventListener("load", buildKeys);
 
   window.addEventListener("resize", debounce(function () {
     var w = root.clientWidth, h = window.innerHeight;
     /* Phone toolbars change the height while scrolling: grow at once, shrink only for big changes. */
     if (w === W && h <= H && H - h < 120) { return; }
-    if (mode === "3d") { size3d(); draw(now()); return; }
+    if (mode === "3d") { size3d(); buildKeys(); draw(now()); return; }
     size2d(); drawBase();
     if (reduce) { firstRace(); } else { draw(now()); }
   }, 150));
@@ -775,7 +998,7 @@
   /* Press and release without moving to start a race there. In 3D, drag to turn
      the terrain. A move that turns into a page scroll cancels both. Text panels
      keep their normal behaviour. */
-  function interactive(e) { return e.target.closest && e.target.closest("a, button, input, label, summary, .section, .site-footer"); }
+  function interactive(e) { return e.target.closest && e.target.closest("a, button, input, label, summary, .section, .site-footer, .best-chip"); }
   document.addEventListener("pointerdown", function (e) {
     if (!e.isPrimary || (e.button && e.button !== 0) || interactive(e)) { return; }
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, lt: now(), moved: false };
@@ -803,7 +1026,7 @@
     root.classList.remove("land-dragging");
     if (d.moved) { lastDrag = now(); return; }
     if (cancelled || (window.getSelection && String(window.getSelection()))) { return; }
-    startRace(under(e.clientX, e.clientY));
+    startRace(under(e.clientX, e.clientY), true);
   }
   document.addEventListener("pointerup", function (e) { endDrag(e, false); });
   document.addEventListener("pointercancel", function (e) { endDrag(e, true); });
@@ -817,16 +1040,75 @@
       var right = W - s.right, left = s.left;
       if (right < 80 && left < 80) { return; }
       lastHover = now();
-      startRace(under(right >= left ? s.right + right * 0.55 : left * 0.45, r.top + Math.min(r.height / 2, 60)));
+      startRace(under(right >= left ? s.right + right * 0.55 : left * 0.45, r.top + Math.min(r.height / 2, 60)), true);
     });
   });
 
   var box = document.querySelector(".race");
   if (box) { box.hidden = false; }
   var btn = document.getElementById("drop-ball");
-  if (btn) { btn.addEventListener("click", function () { startRace(idleStart()); }); }
+  if (btn) { btn.addEventListener("click", function () { startRace(idleStart(), true); }); }
+
+  /* "Save image": the current view with the name on it, as a PNG. Wide screens
+     get a 1200 by 630 card, tall ones a 1080 by 1350 picture. On phones it
+     opens the share sheet, elsewhere it downloads. */
+  function snapshot() {
+    var wide = W >= H, cw = wide ? 1200 : 1080, ch = wide ? 630 : 1350;
+    var c = document.createElement("canvas"), x = c.getContext("2d");
+    c.width = cw; c.height = ch;
+    x.fillStyle = rgba(colors.bg, 1);
+    x.fillRect(0, 0, cw, ch);
+    draw(now());   /* the terrain must be copied in the same task it was drawn in */
+    var sc = Math.max(cw / W, ch / H), dw = W * sc, dh = H * sc, dx = (cw - dw) / 2, dy = (ch - dh) * (wide ? 0.5 : 0.3);
+    if (mode === "3d") { x.drawImage(glCanvas, dx, dy, dw, dh); }
+    x.drawImage(canvas, dx, dy, dw, dh);
+    var g = x.createLinearGradient(0, ch * 0.42, 0, ch);
+    g.addColorStop(0, rgba(colors.bg, 0));
+    g.addColorStop(1, rgba(colors.bg, 0.9));
+    x.fillStyle = g;
+    x.fillRect(0, 0, cw, ch);
+    var left = wide ? 64 : 60, base = ch - (wide ? 64 : 90);
+    x.font = "650 " + (wide ? 30 : 34) + "px " + FONT;
+    if ("fontStretch" in x) { x.fontStretch = "semi-expanded"; }
+    haloText(x, "Emmanouil (Manos)", left + 4, base - (wide ? 96 : 110), 1, colors.muted);
+    x.font = "800 " + (wide ? 92 : 104) + "px " + FONT;
+    if ("fontStretch" in x) { x.fontStretch = "expanded"; }
+    haloText(x, "Lantzourakis", left, base, 1, colors.text);
+    x.font = "550 " + (wide ? 22 : 26) + "px " + FONT;
+    x.textAlign = "right";
+    haloText(x, "manoslantz.github.io", cw - left, wide ? 56 : 72, 1, colors.muted);
+    if (best) { haloText(x, bestText(false), cw - left, wide ? 90 : 110, 1, colors.muted); }
+    return c.toDataURL("image/png");
+  }
+  var save = document.getElementById("save-image");
+  if (save) {
+    save.addEventListener("click", function () {
+      var url = snapshot(), name = "lantzourakis-loss-landscape.png";
+      var bin = atob(url.split(",")[1]), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) { bytes[i] = bin.charCodeAt(i); }
+      var blob = new Blob([bytes], { type: "image/png" }), file = null;
+      try { file = new File([blob], name, { type: "image/png" }); } catch (e) { file = null; }
+      var coarse = mq("(pointer: coarse)");
+      if (file && coarse && coarse.matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: "Loss landscape" }).catch(function () { /* closed the sheet */ });
+        return;
+      }
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      var label = save.querySelector(".label");
+      if (label) {
+        label.textContent = "Saved";
+        setTimeout(function () { label.textContent = "Save image"; }, 1800);
+      }
+    });
+  }
   document.addEventListener("visibilitychange", function () { if (document.hidden) { stop(); } else { start(); } });
-  window.addEventListener("scroll", function () { if (mode === "3d") { start(); } }, { passive: true });
+  window.addEventListener("scroll", function () { tuckChip(); if (mode === "3d") { start(); } }, { passive: true });
   if ("MutationObserver" in window) {
     new MutationObserver(restyle).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
   }

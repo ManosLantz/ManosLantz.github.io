@@ -223,7 +223,39 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
   border-radius: 50%;
   background: color-mix(in srgb, var(--text) 45%, transparent);
 }
-.cv-flag:hover { background: var(--accent); color: var(--bg); }
+.cv-flag:hover, .cv-flag:focus-visible { background: var(--accent); color: var(--bg); }
+.cv-flag:focus-visible::before { background: var(--accent); }
+
+/* Best loss so far, while someone plays with the balls. */
+.best-chip {
+  position: fixed;
+  left: var(--gutter);
+  bottom: 14px;
+  z-index: 3;
+  margin: 0;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font: 600 0.78rem/1.2 var(--font-ui);
+  font-variant-numeric: tabular-nums lining-nums;
+  visibility: hidden;
+  opacity: 0;
+}
+.best-chip.on { visibility: visible; opacity: 1; }
+.best-chip.on.tucked { visibility: hidden; opacity: 0; }
+
+/* On load the name fades in once the landscape has risen (see theme.js). */
+.intro .hero-id, .intro .headline, .intro .subline, .intro .hero-actions { opacity: 0; transform: translateY(8px); }
+.intro.intro-done .hero-id, .intro.intro-done .headline, .intro.intro-done .subline, .intro.intro-done .hero-actions {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.intro.intro-done .headline { transition-delay: 0.12s; }
+.intro.intro-done .subline { transition-delay: 0.2s; }
+.intro.intro-done .hero-actions { transition-delay: 0.28s; }
 
 /* Skip link */
 .skip-link {
@@ -418,6 +450,7 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 }
 .drop-button:hover { border-color: var(--text); }
 .drop-button:active .ball { transform: translateY(2px); }
+.drop-button .icon { width: 0.95rem; height: 0.95rem; vertical-align: 0; }
 .racers {
   list-style: none;
   margin: 0;
@@ -610,11 +643,13 @@ body::after {
     transition: color 0.15s ease, border-color 0.15s ease, text-decoration-color 0.15s ease;
   }
   .drop-button .ball { transition: transform 0.12s ease; }
+  .best-chip { transition: opacity 0.3s ease, visibility 0.3s; }
 }
 
 /* Print: plain text, no landscape. */
 @media print {
-  .hero-land, .cv-flag, .theme-toggle, .race, .skip-link, .copy-button, .hero::before, body::after { display: none; }
+  .hero-land, .cv-flag, .best-chip, .theme-toggle, .race, .skip-link, .copy-button, .hero::before, body::after { display: none; }
+  .intro .hero-id, .intro .headline, .intro .subline, .intro .hero-actions { opacity: 1; transform: none; }
   .hero { min-height: 0; padding-top: 1rem; }
   .section { padding: 0; border: 0; background: none; margin-top: 2rem; }
   body { background: #fff; color: #000; }
