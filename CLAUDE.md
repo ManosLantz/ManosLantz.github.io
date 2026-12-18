@@ -1,34 +1,34 @@
 # Personal site of Emmanouil (Manos) Lantzourakis
 
 Static site, no build step, no external requests. Files: `index.html`, `404.html`,
-`assets/css/style.css`, `assets/js/theme.js` (theme toggle, copy button), `assets/js/hero-net.js`
-(the neuron culture behind the hero: drifting neurons, dendrite trees that grow and retract, spikes that
-cascade on click or on the "Fire a neuron" button; credited to grewelab.org in the footer), `assets/fonts/`,
-`assets/img/`, `cv/`.
+`assets/css/style.css`, `assets/js/theme.js` (theme toggle, copy button), `assets/js/hero-descent.js`
+(the loss landscape behind the hero: a contour map of a random loss surface; a click, a tap or the
+"Drop a ball" button starts SGD, momentum and Adam from one point on the same noisy gradients, and the
+legend under the hero shows each one's loss), `assets/fonts/`, `assets/img/`, `cv/`.
 All internal paths are relative (no leading slash) so the site works at any base URL.
 
 ## Design tokens (`:root` in assets/css/style.css)
 
-Light is a stained slide (H&E), dark is a fluorescence image.
+Light is a printed loss landscape figure, dark is the same plot at night with the minima glowing.
 
 | token  | light   | dark    |
 |--------|---------|---------|
-| bg     | #F8F1F3 | #17142C |
-| text   | #2B2045 | #EDE8F5 |
-| muted  | #6B6077 | #A9A0BF |
-| rule   | #E8DAE1 | #2E2850 |
-| accent | #B0306A | #FF8CBF |
+| bg     | #F3F5F8 | #0D1522 |
+| text   | #131C2E | #E6ECF4 |
+| muted  | #526073 | #95A3B8 |
+| rule   | #DCE2EA | #1F2C40 |
+| accent | #17698A | #7FD4C1 |
 
-The hero canvas reads `--net-node`, `--net-link`, `--net-spike`, `--net-dendrite` and `--net-hues`
-(a list of colours, dark only, one per neuron).
+The hero canvas reads `--land-ramp` (colours from the minima to the peaks), `--land-line` and
+`--land-fill` (alphas), and `--opt-sgd`, `--opt-momentum`, `--opt-adam` (also used by the legend).
 
 Dark mode follows `prefers-color-scheme`; the toggle sets `data-theme` on `<html>` and stores it in localStorage.
 Fonts, self-hosted woff2 (OFL), trimmed to latin: Archivo (wide grotesk, wdth 100 to 125, wght 550 to 800)
 for the name, headings and small UI; Source Serif 4 (text optical size, wght 400 to 600) for reading.
 Body 18px, line-height 1.65, content width 680px, section headings in a left rail above 960px.
 Accent only on links, the toggle and small details. No cards, no shadows, no rules between sections.
-The only motion is the hero culture, which draws a still frame under prefers-reduced-motion
-(the "Fire a neuron" button is hidden then).
+The only motion is the hero landscape. Under prefers-reduced-motion each race is drawn complete,
+with no animation, and the button still works.
 
 ## Section order (keep it)
 
@@ -42,6 +42,8 @@ Education & experience > Outside research > Contact > footer.
 - Career-neutral: never say he is looking for a PhD or a job. No phone number anywhere.
 - Research section: no thesis title, no results, numbers, plots or code link. Supervisor names are allowed (owner, Dec 2026).
 - Facts and wording come from the owner's Agent room (facts.md Verified, D18 answers). Public means no thesis numbers.
+- No neuro framing (owner, Dec 2026). Do not call him a NeuroAI or brain inspired researcher, and keep biology imagery out of the design. The thesis paragraph stays as written.
+- No library line until his co supervisor says yes.
 
 ## How to
 

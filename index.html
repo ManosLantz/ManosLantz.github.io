@@ -4,22 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Emmanouil (Manos) Lantzourakis</title>
-  <meta name="description" content="MSc student in machine learning at the University of Crete, working on sparse dendritic Vision Transformers at the Poirazi Lab, IMBB FORTH.">
+  <meta name="description" content="MSc student in machine learning at the University of Crete. Neural networks that do more per weight, sparse Vision Transformers and GPU kernels.">
   <link rel="canonical" href="https://manoslantz.github.io/">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8F1F3">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17142C">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F3F5F8">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0D1522">
 
   <meta property="og:type" content="website">
   <meta property="og:title" content="Emmanouil (Manos) Lantzourakis">
-  <meta property="og:description" content="MSc student in machine learning at the University of Crete, working on sparse dendritic Vision Transformers at the Poirazi Lab, IMBB FORTH.">
+  <meta property="og:description" content="MSc student in machine learning at the University of Crete. Neural networks that do more per weight, sparse Vision Transformers and GPU kernels.">
   <meta property="og:url" content="https://manoslantz.github.io/">
   <meta property="og:image" content="https://manoslantz.github.io/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Emmanouil (Manos) Lantzourakis. MSc student in machine learning, working on efficient, brain inspired neural networks.">
+  <meta property="og:image:alt" content="Emmanouil (Manos) Lantzourakis. MSc student in machine learning, working on neural networks that do more per weight.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Emmanouil (Manos) Lantzourakis">
-  <meta name="twitter:description" content="MSc student in machine learning at the University of Crete, working on sparse dendritic Vision Transformers at the Poirazi Lab, IMBB FORTH.">
+  <meta name="twitter:description" content="MSc student in machine learning at the University of Crete. Neural networks that do more per weight, sparse Vision Transformers and GPU kernels.">
   <meta name="twitter:image" content="https://manoslantz.github.io/og-image.png">
 
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -30,7 +30,7 @@
   <link rel="preload" href="assets/fonts/SourceSerif4-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/style.css">
   <script src="assets/js/theme.js"></script>
-  <script src="assets/js/hero-net.js" defer></script>
+  <script src="assets/js/hero-descent.js" defer></script>
 
   <script type="application/ld+json">
   {
@@ -55,7 +55,7 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <canvas id="hero-net" class="hero-net" aria-hidden="true"></canvas>
+  <canvas id="hero-land" class="hero-land" aria-hidden="true"></canvas>
 
   <svg class="visually-hidden" aria-hidden="true" focusable="false">
     <symbol id="icon-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
@@ -89,7 +89,7 @@
         </picture>
         <h1 id="name"><span class="given">Emmanouil (Manos)</span> <span class="family">Lantzourakis</span></h1>
       </div>
-      <p class="headline">MSc student in machine learning, working on efficient, brain inspired neural networks.</p>
+      <p class="headline">MSc student in machine learning, working on neural networks that do more per weight.</p>
       <p class="subline">University of Crete and the <a href="https://dendrites.gr/?page_id=265">Poirazi Lab, IMBB FORTH</a>, in Heraklion, Greece.</p>
       <div class="hero-actions">
         <ul class="icon-links">
@@ -98,7 +98,14 @@
           <li><a href="https://github.com/ManosLantz"><svg class="icon icon-fill" aria-hidden="true"><use href="#icon-github"/></svg>GitHub</a></li>
           <li><a href="https://www.linkedin.com/in/emmanouil-lantzourakis/"><svg class="icon icon-fill" aria-hidden="true"><use href="#icon-linkedin"/></svg>LinkedIn</a></li>
         </ul>
-        <button id="fire-neuron" class="fire-button" type="button"><span class="dot" aria-hidden="true"></span>Fire a neuron</button>
+        <div class="race" hidden>
+          <button id="drop-ball" class="drop-button" type="button"><span class="ball" aria-hidden="true"></span>Drop a ball</button>
+          <ul class="racers" aria-hidden="true">
+            <li data-opt="sgd"><span class="swatch"></span>SGD <span class="val">0.000</span></li>
+            <li data-opt="momentum"><span class="swatch"></span>Momentum <span class="val">0.000</span></li>
+            <li data-opt="adam"><span class="swatch"></span>Adam <span class="val">0.000</span></li>
+          </ul>
+        </div>
       </div>
     </section>
 
@@ -112,7 +119,7 @@
       <p class="meta">MSc thesis, Poirazi Lab, IMBB FORTH, since September 2026</p>
       <p>For my MSc thesis at the <a href="https://dendrites.gr/?page_id=265">Poirazi Lab</a>, IMBB FORTH, I build sparse dendritic wiring, inspired by real neurons, into Vision Transformers, to get more accuracy per weight. In a real neuron, inputs arrive on dendrites, branches that each combine a few inputs before the cell sums them, and my layers start from the <a href="https://arxiv.org/abs/2404.03708">lab’s published model</a> of this idea. I wrote custom Triton GPU kernels to train these models on a GPU cluster, with matched controls at the same weight count and several seeds for the main comparisons. The thesis is expected in spring 2027, and results will follow once the lab approves them.</p>
       <p>Supervisor Prof. Panayiota Poirazi, co supervisor Dr. Spyros Chavlis.</p>
-      <p class="small-line"><strong>Interests</strong> Efficient Transformers and language models, structured sparsity, brain inspired networks, GPU kernels and NeuroAI.</p>
+      <p class="small-line"><strong>Interests</strong> Efficient Transformers and language models, structured sparsity and GPU kernels.</p>
     </section>
 
     <section id="projects" class="section" aria-labelledby="projects-heading">
@@ -202,7 +209,6 @@
 
   <footer class="site-footer">
     <p>© 2026 Emmanouil Lantzourakis. Last updated December 2026.</p>
-    <p class="credit">Hero animation inspired by <a href="https://grewelab.org/">grewelab.org</a>.</p>
   </footer>
 </body>
 </html>
