@@ -177,6 +177,11 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
   -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent);
   mask-image: linear-gradient(to bottom, #000 78%, transparent);
 }
+.hero-land[hidden] { display: none; }
+/* In 3D the terrain can be dragged: vertical swipes still scroll the page. */
+.land-3d .hero, .land-3d .site-header { touch-action: pan-y; }
+.land-3d .hero { cursor: grab; -webkit-user-select: none; user-select: none; }
+.land-dragging, .land-dragging * { cursor: grabbing !important; }
 
 /* Skip link */
 .skip-link {

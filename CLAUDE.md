@@ -2,9 +2,10 @@
 
 Static site, no build step, no external requests. Files: `index.html`, `404.html`,
 `assets/css/style.css`, `assets/js/theme.js` (theme toggle, copy button), `assets/js/hero-descent.js`
-(the loss landscape behind the hero: a contour map of a random loss surface; a click, a tap or the
-"Drop a ball" button starts SGD, momentum and Adam from one point on the same noisy gradients, and the
-legend under the hero shows each one's loss), `assets/fonts/`, `assets/img/`, `cv/`.
+(the loss landscape behind the hero: a random loss surface drawn as a slowly turning WebGL terrain
+that can be dragged to orbit; a click, a tap or the "Drop a ball" button starts SGD, momentum and Adam
+from one point on the same noisy gradients, and the legend under the hero shows each one's loss.
+Under reduced motion, without WebGL or on a slow device it draws the same surface as a flat contour map), `assets/fonts/`, `assets/img/`, `cv/`.
 All internal paths are relative (no leading slash) so the site works at any base URL.
 
 ## Design tokens (`:root` in assets/css/style.css)
