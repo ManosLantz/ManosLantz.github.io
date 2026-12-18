@@ -2,10 +2,13 @@
 
 Static site, no build step, no external requests. Files: `index.html`, `404.html`,
 `assets/css/style.css`, `assets/js/theme.js` (theme toggle, copy button), `assets/js/hero-descent.js`
-(the loss landscape behind the hero: a random loss surface drawn as a slowly turning WebGL terrain
-that can be dragged to orbit; a click, a tap or the "Drop a ball" button starts SGD, momentum and Adam
-from one point on the same noisy gradients, and the legend under the hero shows each one's loss.
-Under reduced motion, without WebGL or on a slow device it draws the same surface as a flat contour map), `assets/fonts/`, `assets/img/`, `cv/`.
+(the loss landscape behind the whole page: a random loss surface drawn as a slowly turning WebGL terrain
+on a fixed full screen canvas. Scrolling glides the camera from an overview down to the lowest point,
+so the contact section ends on the valley floor. It can be dragged to orbit outside the text panels;
+a click, a tap, the "Drop a ball" button or hovering a project starts SGD, momentum and Adam from one
+point on the same noisy gradients, and the legend under the hero shows each one's loss. A small CV flag
+stands in the second lowest minimum. Under reduced motion, without WebGL or on a slow device it draws
+the same surface as a flat contour map), `assets/fonts/`, `assets/img/`, `cv/`.
 All internal paths are relative (no leading slash) so the site works at any base URL.
 
 ## Design tokens (`:root` in assets/css/style.css)
@@ -27,8 +30,10 @@ Dark mode follows `prefers-color-scheme`; the toggle sets `data-theme` on `<html
 Fonts, self-hosted woff2 (OFL), trimmed to latin: Archivo (wide grotesk, wdth 100 to 125, wght 550 to 800)
 for the name, headings and small UI; Source Serif 4 (text optical size, wght 400 to 600) for reading.
 Body 18px, line-height 1.65, content width 680px, section headings in a left rail above 960px.
-Accent only on links, the toggle and small details. No cards, no shadows, no rules between sections.
-The only motion is the hero landscape. Under prefers-reduced-motion each race is drawn complete,
+Accent only on links, the toggle and small details. Sections sit on see through panels (`--panel`,
+1px `--rule` border, 12px radius) so the text stays readable over the landscape. No shadows, no
+gradients on panels. The hero text sits on a soft clearing (`.hero::before`, `--halo`).
+The only motion is the landscape. Under prefers-reduced-motion each race is drawn complete,
 with no animation, and the button still works.
 
 ## Section order (keep it)

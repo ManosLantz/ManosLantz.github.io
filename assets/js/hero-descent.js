@@ -1,9 +1,13 @@
-/* Loss landscape behind the header and hero.
-   A made up loss surface, new on every visit, drawn as a 3D terrain in WebGL
-   that turns slowly and can be dragged to orbit. Click or tap the surface, or
-   press "Drop a ball", and three optimisers start from that point and race
-   downhill on the same noisy gradients: SGD, SGD with momentum, and Adam.
-   The legend in the hero shows each one's loss as it goes.
+/* Loss landscape behind the whole page.
+   A made up loss surface, new on every visit, drawn in WebGL as a 3D terrain
+   that fills the screen and stays put while the page scrolls over it. It turns
+   slowly and can be dragged to orbit. Scrolling glides the camera down from an
+   overview to the lowest point of the map, so the contact section sits on the
+   valley floor. Click or tap the terrain, press "Drop a ball", or hover a
+   project, and three optimisers start from that point and race downhill on the
+   same noisy gradients: SGD, SGD with momentum, and Adam. The legend in the
+   hero shows each one's loss. A small CV flag stands in the second lowest
+   minimum.
    With reduced motion, without WebGL, or on a device too slow for it, the same
    surface is drawn as a flat contour map instead, and with reduced motion each
    race is drawn complete with no animation.
@@ -28,25 +32,26 @@
   var MESH = 129;            /* 3D: vertices along each side of the terrain */
   var HEIGHT = 1.0;          /* 3D: height of the terrain for a loss of 1, before easing */
   var FOV = 0.56;            /* 3D: vertical field of view, radians */
-  var SPIN = 0.07;           /* 3D: radians per second when nobody is dragging */
+  var SPIN = 0.05;           /* 3D: radians per second when nobody is dragging */
   var MAX_STEPS = 650;       /* optimiser steps per race */
   var STEPS_PER_SEC = 50;    /* animation speed */
   var HOLD = 3000;           /* ms a finished race stays */
   var FADE = 1500;           /* ms it takes to fade */
-  var IDLE = 2400;           /* ms with no race before one starts by itself */
-  var MAX_RACES = 3;
+  var IDLE = 2600;           /* ms with no race before one starts by itself */
+  var MAX_RACES = 4;
   var NOISE = 0.35;          /* gradient noise, the same sample for all three */
   var OPTS = ["sgd", "momentum", "adam"];
 
   var mode = "2d";
   var W = 0, H = 0, A = 1, dpr = 1;
-  var feats = [], grid = null, nx = 0, ny = 0, fmin = 0, fspan = 1, minAt = null;
-  var colors = {}, races = [], raf = null, visible = true, lastRaceEnd = 0, lastLegend = 0;
+  var feats = [], grid = null, nx = 0, ny = 0, fmin = 0, fspan = 1, minAt = null, cvAt = null;
+  var colors = {}, races = [], raf = null, lastRaceEnd = 0, lastLegend = 0;
   var seed = parseInt(canvas.getAttribute("data-seed"), 10);
   if (!(seed > 0)) { seed = 1 + Math.floor(Math.random() * 2147483000); }
 
   function rng() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
   function rand(a, b) { return a + Math.random() * (b - a); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
   function gauss() {
     var u = 1 - Math.random(), v = Math.random();
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
@@ -141,26 +146,25 @@
     fspan = Math.max(1e-6, sorted[Math.floor(sorted.length * 0.95)] - lo);
     return { sorted: sorted, at: at };
   }
+  function measure() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = root.clientWidth;
+    H = window.innerHeight;
+  }
+  function sizeCanvas(c, scale) {
+    c.width = Math.round(W * scale);
+    c.height = Math.round(H * scale);
+    c.style.width = W + "px";
+    c.style.height = H + "px";
+  }
 
   /* ---------- 2D: a contour map ---------- */
   function toWorld(px, py) { return [(px / W * 2 - 1) * A, py / H * 2 - 1]; }
   function toPx(x, y) { return [(x / A + 1) * W / 2, (y + 1) * H / 2]; }
-
-  function measure() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = root.clientWidth;
-    H = Math.round(hero.getBoundingClientRect().bottom + window.pageYOffset + 24);
-  }
-  function sizeCanvas(c) {
-    c.width = Math.round(W * dpr);
-    c.height = Math.round(H * dpr);
-    c.style.width = W + "px";
-    c.style.height = H + "px";
-  }
   function size2d() {
     measure();
     A = W / H;
-    sizeCanvas(canvas); sizeCanvas(base);
+    sizeCanvas(canvas, dpr); sizeCanvas(base, dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     placeFeatures();
     nx = Math.ceil(W / CELL); ny = Math.ceil(H / CELL);
@@ -239,8 +243,10 @@
   }
 
   /* ---------- 3D: a WebGL terrain ---------- */
-  var gl = null, prog = null, uni = {}, nIndex = 0;
-  var cam = { yaw: rand(0, Math.PI * 2), pitch: 0.6, dist: 6, sx: 0, sy: 0, eye: [0, 0, 0], fwd: [0, 0, 0], right: [0, 0, 0], up: [0, 0, 0], mvp: new Float32Array(16) };
+  var gl = null, prog = null, uni = {}, nIndex = 0, glScale = 1, glCap = 1.5;
+  /* Where the camera is now (cur) and where scrolling wants it (the goal is worked out each frame). */
+  var cam = { yaw: rand(0, Math.PI * 2), pitchUser: 0, dist0: 6, sx0: 0, sy0: 0, eye: [0, 0, 0], fwd: [0, 0, 0], right: [0, 0, 0], up: [0, 0, 0], mvp: new Float32Array(16) };
+  var cur = { s: 0, tx: 0, ty: 0, tz: 0.3, dist: 6, pitch: 0.6, sx: 0, sy: 0 };
   var spinVel = 0, lastDrag = -1e9, frameTimes = [];
 
   var VS = [
@@ -302,8 +308,26 @@
     for (j = 0, k = 0; j < N; j++) {
       for (i = 0; i < N; i++, k++) { raw[k] = f(-1 + 2 * i / (N - 1), -1 + 2 * j / (N - 1)); }
     }
-    var n = normalise(raw);
-    minAt = [-1 + 2 * (n.at % N) / (N - 1), -1 + 2 * Math.floor(n.at / N) / (N - 1)];
+    normalise(raw);
+    /* Local minima, lowest first: the lowest is the valley floor, the next one holds the CV flag. */
+    var mins = [];
+    for (j = 2; j < N - 2; j++) {
+      for (i = 2; i < N - 2; i++) {
+        k = j * N + i;
+        var v0 = raw[k], low = true;
+        for (var dj = -2; dj <= 2 && low; dj++) {
+          for (var di = -2; di <= 2; di++) { if ((di || dj) && raw[k + dj * N + di] < v0) { low = false; break; } }
+        }
+        if (low) { mins.push([v0, -1 + 2 * i / (N - 1), -1 + 2 * j / (N - 1)]); }
+      }
+    }
+    mins.sort(function (a, b) { return a[0] - b[0]; });
+    var kept = [];
+    mins.forEach(function (m) {
+      if (kept.every(function (q) { return Math.hypot(q[1] - m[1], q[2] - m[2]) > 0.25; })) { kept.push(m); }
+    });
+    minAt = kept.length ? [kept[0][1], kept[0][2]] : [0, 0];
+    cvAt = kept.length > 1 ? [kept[1][1], kept[1][2]] : null;
     var z = new Float32Array(N * N);
     for (k = 0; k < N * N; k++) { ls[k] = (raw[k] - fmin) / fspan; z[k] = zOf(ls[k]); }
     var h = 2 / (N - 1);
@@ -337,7 +361,6 @@
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
     gl.enable(gl.DEPTH_TEST);
-    gl.depthFunc(gl.LEQUAL);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
@@ -350,7 +373,7 @@
       r.push(c[0] / 255, c[1] / 255, c[2] / 255);
     }
     gl.uniform3fv(uni.uRamp, r);
-    gl.uniform1f(uni.uFill, colors.fill * (dark ? 3.2 : 3.6));
+    gl.uniform1f(uni.uFill, colors.fill * (dark ? 3.2 : 5));
     gl.uniform1f(uni.uLine, Math.min(1, colors.line * 1.05));
     gl.uniform1f(uni.uGrid, dark ? 0.07 : 0.06);
     var l = [0.45, -0.35, 0.82], n = Math.sqrt(l[0] * l[0] + l[1] * l[1] + l[2] * l[2]);
@@ -359,29 +382,48 @@
   function size3d() {
     measure();
     A = 1;
-    sizeCanvas(canvas); sizeCanvas(glCanvas);
+    glScale = Math.min(dpr, glCap);
+    sizeCanvas(canvas, dpr); sizeCanvas(glCanvas, glScale);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     gl.viewport(0, 0, glCanvas.width, glCanvas.height);
-    /* Frame the terrain above and right of the name on wide screens, above it on phones. */
+    /* At the top the terrain fills the screen, a little right of the name on wide screens. */
     var aspect = W / H, th = Math.tan(FOV / 2);
     if (aspect >= 0.9) {
-      cam.sx = 0.36; cam.sy = 0.27;
-      cam.dist = Math.max(1.45 / (0.54 * th * aspect), 1.45 / (0.7 * th));
+      cam.sx0 = 0.1; cam.sy0 = 0.08;
+      cam.dist0 = 1.45 / (1.35 * th * aspect);
     } else {
-      cam.sx = 0; cam.sy = 0.36;
-      cam.dist = Math.max(1.45 / (1.0 * th * aspect), 1.45 / (0.55 * th));
+      cam.sx0 = 0; cam.sy0 = 0.3;
+      cam.dist0 = 1.45 / (1.7 * th * aspect);
     }
+  }
+  /* How far down the page we are, from 0 at the top to 1 at the bottom. */
+  function scrollShare() {
+    var max = Math.max(1, root.scrollHeight - window.innerHeight);
+    return Math.max(0, Math.min(1, (window.pageYOffset || root.scrollTop) / max));
+  }
+  /* Glide toward the camera that this scroll position asks for. */
+  function steer(dt) {
+    var k = dt < 0 ? 1 : 1 - Math.exp(-dt / 260);
+    cur.s += (scrollShare() - cur.s) * k;
+    var e = cur.s * cur.s * (3 - 2 * cur.s);
+    var goal = {
+      tx: lerp(0, minAt[0], e), ty: lerp(0, minAt[1], e), tz: lerp(0.3, 0.04, e),
+      dist: lerp(cam.dist0, cam.dist0 * 0.42, e),
+      pitch: Math.max(0.3, Math.min(1.3, lerp(0.6, 1.02, e) + cam.pitchUser)),
+      sx: lerp(cam.sx0, 0, e), sy: lerp(cam.sy0, -0.32, e)
+    };
+    for (var key in goal) { cur[key] = dt < 0 ? goal[key] : cur[key] + (goal[key] - cur[key]) * Math.min(1, k * 1.4); }
   }
   function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
   function norm(a) { var l = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]); return [a[0] / l, a[1] / l, a[2] / l]; }
   function crossv(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
   function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
   function camera() {
-    var target = [0, 0, 0.3], cp = Math.cos(cam.pitch);
-    var eye = [target[0] + cam.dist * cp * Math.cos(cam.yaw), target[1] + cam.dist * cp * Math.sin(cam.yaw), target[2] + cam.dist * Math.sin(cam.pitch)];
+    var target = [cur.tx, cur.ty, cur.tz], cp = Math.cos(cur.pitch);
+    var eye = [target[0] + cur.dist * cp * Math.cos(cam.yaw), target[1] + cur.dist * cp * Math.sin(cam.yaw), target[2] + cur.dist * Math.sin(cur.pitch)];
     var fw = norm(sub(target, eye)), rt = norm(crossv(fw, [0, 0, 1])), up = crossv(rt, fw);
     cam.eye = eye; cam.fwd = fw; cam.right = rt; cam.up = up;
-    var near = 0.5, far = cam.dist * 3, fy = 1 / Math.tan(FOV / 2), aspect = W / H;
+    var near = 0.3, far = cur.dist * 3 + 3, fy = 1 / Math.tan(FOV / 2), aspect = W / H;
     var view = [rt[0], up[0], -fw[0], 0, rt[1], up[1], -fw[1], 0, rt[2], up[2], -fw[2], 0, -dot(rt, eye), -dot(up, eye), dot(fw, eye), 1];
     var proj = [fy / aspect, 0, 0, 0, 0, fy, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0];
     var m = cam.mvp;
@@ -389,27 +431,28 @@
       for (var r = 0; r < 4; r++) {
         m[c * 4 + r] = proj[r] * view[c * 4] + proj[4 + r] * view[c * 4 + 1] + proj[8 + r] * view[c * 4 + 2] + proj[12 + r] * view[c * 4 + 3];
       }
-      m[c * 4] += cam.sx * m[c * 4 + 3];       /* shift the picture off centre */
-      m[c * 4 + 1] += cam.sy * m[c * 4 + 3];
+      m[c * 4] += cur.sx * m[c * 4 + 3];       /* shift the picture off centre */
+      m[c * 4 + 1] += cur.sy * m[c * 4 + 3];
     }
   }
+  /* World to screen. The third value is the clip w, negative behind the camera. */
   function project(x, y, z) {
     var m = cam.mvp;
     var cx = m[0] * x + m[4] * y + m[8] * z + m[12];
     var cy = m[1] * x + m[5] * y + m[9] * z + m[13];
     var cw = m[3] * x + m[7] * y + m[11] * z + m[15];
-    return [(cx / cw + 1) * W / 2, (1 - cy / cw) * H / 2];
+    return [(cx / cw + 1) * W / 2, (1 - cy / cw) * H / 2, cw];
   }
   /* From a point on screen to the point of the terrain under it, or null. */
   function pickTerrain(px, py) {
-    var th = Math.tan(FOV / 2), nxp = (px / W * 2 - 1 - cam.sx) * th * W / H, nyp = (1 - py / H * 2 - cam.sy) * th;
+    var th = Math.tan(FOV / 2), nxp = (px / W * 2 - 1 - cur.sx) * th * W / H, nyp = (1 - py / H * 2 - cur.sy) * th;
     var d = norm([cam.fwd[0] + cam.right[0] * nxp + cam.up[0] * nyp, cam.fwd[1] + cam.right[1] * nxp + cam.up[1] * nyp, cam.fwd[2] + cam.right[2] * nxp + cam.up[2] * nyp]);
-    var e = cam.eye, step = cam.dist / 300, prev = 0;
+    var e = cam.eye, step = cur.dist / 300, prev = 0;
     function below(t) {
       var x = e[0] + d[0] * t, y = e[1] + d[1] * t, z = e[2] + d[2] * t;
       return Math.abs(x) <= 1 && Math.abs(y) <= 1 && z <= zOf(loss(x, y));
     }
-    for (var t = cam.dist * 0.4; t < cam.dist * 1.8; t += step) {
+    for (var t = 0.2; t < cur.dist * 2.2; t += step) {
       if (below(t)) {
         var lo = prev, hi = t;
         for (var k = 0; k < 12; k++) { var mid = (lo + hi) / 2; if (below(mid)) { hi = mid; } else { lo = mid; } }
@@ -433,22 +476,54 @@
     gl.depthFunc(gl.LEQUAL);
     gl.drawElements(gl.TRIANGLES, nIndex, gl.UNSIGNED_SHORT, 0);
   }
-  /* The plot box: the terrain's footprint and its corner posts. */
+  /* The plot box: the terrain's footprint and its corner posts, and the lowest point. */
   function drawBox() {
     var corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]], b = [], i;
     for (i = 0; i < 4; i++) { b.push(project(corners[i][0], corners[i][1], -0.06)); }
-    ctx.strokeStyle = rgba(colors.text, 0.22);
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(b[0][0], b[0][1]);
-    for (i = 1; i <= 4; i++) { ctx.lineTo(b[i % 4][0], b[i % 4][1]); }
-    for (i = 0; i < 4; i++) {
-      var top = project(corners[i][0], corners[i][1], zOf(loss(corners[i][0], corners[i][1])));
-      ctx.moveTo(b[i][0], b[i][1]); ctx.lineTo(top[0], top[1]);
+    if (b.every(function (p) { return p[2] > 0; })) {
+      ctx.strokeStyle = rgba(colors.text, 0.22);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(b[0][0], b[0][1]);
+      for (i = 1; i <= 4; i++) { ctx.lineTo(b[i % 4][0], b[i % 4][1]); }
+      for (i = 0; i < 4; i++) {
+        var top = project(corners[i][0], corners[i][1], zOf(loss(corners[i][0], corners[i][1])));
+        ctx.moveTo(b[i][0], b[i][1]); ctx.lineTo(top[0], top[1]);
+      }
+      ctx.stroke();
     }
-    ctx.stroke();
-    var m = project(minAt[0], minAt[1], zOf(0) + 0.01);
-    cross(ctx, m[0], m[1], 1);
+    var m = project(minAt[0], minAt[1], 0.01);
+    if (m[2] > 0) {
+      cross(ctx, m[0], m[1], 1);
+      /* The valley floor glows a little more the closer the camera gets. */
+      var g = ctx.createRadialGradient(m[0], m[1], 0, m[0], m[1], 70);
+      g.addColorStop(0, rgba(ramp(0), 0.28 * cur.s));
+      g.addColorStop(1, rgba(ramp(0), 0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(m[0], m[1], 70, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  /* The CV flag stands in the second lowest minimum and follows it on screen. */
+  var flag = null;
+  function makeFlag() {
+    if (flag || !cvAt) { return; }
+    var cvLink = document.querySelector('a[href$=".pdf"]');
+    if (!cvLink) { return; }
+    flag = document.createElement("a");
+    flag.className = "cv-flag";
+    flag.href = cvLink.getAttribute("href");
+    flag.textContent = "CV";
+    flag.setAttribute("aria-hidden", "true");
+    flag.tabIndex = -1;
+    document.body.appendChild(flag);
+  }
+  function placeFlag() {
+    if (!flag) { return; }
+    if (mode !== "3d" || !cvAt) { flag.style.display = "none"; return; }
+    var p = project(cvAt[0], cvAt[1], zOf(loss(cvAt[0], cvAt[1])));
+    var on = p[2] > 0 && p[0] > 20 && p[0] < W - 20 && p[1] > 60 && p[1] < H - 10 && open(p[0] + 8, p[1] - 30) && open(p[0], p[1] - 4);
+    flag.style.display = on ? "" : "none";
+    if (on) { flag.style.transform = "translate(" + Math.round(p[0]) + "px," + Math.round(p[1]) + "px)"; }
   }
   function switchTo3d() {
     mode = "3d";
@@ -458,6 +533,8 @@
     size3d();
     buildMesh();
     glColors();
+    steer(-1);
+    makeFlag();
     races = [];
   }
   function fallback() {
@@ -466,6 +543,7 @@
     gl = null;
     root.classList.remove("land-3d");
     if (glCanvas) { glCanvas.hidden = true; }
+    placeFlag();
     size2d(); drawBase();
     if (reduce) { firstRace(); } else { draw(now()); }
   }
@@ -521,28 +599,27 @@
     while (races.length > MAX_RACES) { races.shift(); }
     start();
   }
-  /* A start point for a race nobody asked for, on a slope. In 2D it sits above
-     the name, in 3D anywhere on the terrain. Returns world coordinates. */
+  /* World point under a screen point, in either mode. */
+  function under(px, py) { return mode === "3d" ? pickTerrain(px, py) : toWorld(px, py); }
+  /* True where nothing but the landscape is on screen. */
+  var COVER = ".section, .site-footer, .site-header, .hero-id, .headline, .subline, .hero-actions";
+  function open(px, py) {
+    var el = document.elementFromPoint ? document.elementFromPoint(px, py) : null;
+    return !el || !el.closest || !el.closest(COVER);
+  }
+  /* A start point for a race nobody asked for: somewhere in view, on a slope. */
   function idleStart() {
-    var k, w, l, best = null, bestL = -1;
-    if (mode === "3d") {
-      for (k = 0; k < 40; k++) {
-        w = [rand(-0.85, 0.85), rand(-0.85, 0.85)]; l = loss(w[0], w[1]);
-        if (l > 0.45 && l < 1.3) { return w; }
-        if (l > bestL && l < 1.3) { best = w; bestL = l; }
-      }
-      return best || [0.6, 0.6];
-    }
-    var head = document.querySelector(".site-header"), id = document.querySelector(".hero-id");
-    var y0 = head ? head.getBoundingClientRect().bottom + window.pageYOffset + 24 : H * 0.1;
-    var y1 = id ? id.getBoundingClientRect().top + window.pageYOffset - 30 : H * 0.45;
-    if (y1 < y0 + 40) { y1 = y0 + 40; }
-    for (k = 0; k < 30; k++) {
-      w = toWorld(rand(W * 0.1, W * 0.9), rand(y0, y1)); l = loss(w[0], w[1]);
-      if (l > 0.45 && l < 1.3) { return w; }
+    var best = null, bestL = -1;
+    for (var k = 0; k < 30; k++) {
+      var px = rand(W * 0.06, W * 0.94), py = rand(H * 0.1, H * 0.9);
+      if (k < 24 && !open(px, py)) { continue; }
+      var w = under(px, py);
+      if (!w) { continue; }
+      var l = loss(w[0], w[1]);
+      if (l > 0.4 && l < 1.3) { return w; }
       if (l > bestL && l < 1.3) { best = w; bestL = l; }
     }
-    return best || toWorld(W * 0.7, y0 + 40);
+    return best;
   }
 
   function pt(r, name, i) {
@@ -601,6 +678,7 @@
       camera();
       drawTerrain();
       drawBox();
+      placeFlag();
     } else {
       ctx.drawImage(base, 0, 0, W, H);
     }
@@ -630,12 +708,15 @@
     var dt = lastFrame ? Math.min(100, t - lastFrame) : 16;
     lastFrame = t;
     if (mode === "3d") {
-      /* Give up on 3D if this device cannot keep up. */
+      /* If this device cannot keep up, draw the terrain at fewer pixels, then give up on 3D. */
       if (frameTimes.length < 150) {
         frameTimes.push(dt);
         if (frameTimes.length === 150) {
           var s = frameTimes.slice(30).sort(function (a, b) { return a - b; });
-          if (s[Math.floor(s.length / 2)] > 40) { fallback(); start(); return; }
+          if (s[Math.floor(s.length / 2)] > 40) {
+            if (glCap > 1 && dpr > 1) { glCap = 1; frameTimes = []; size3d(); }
+            else { fallback(); start(); return; }
+          }
         }
       }
       if (!drag) {
@@ -643,31 +724,34 @@
         spinVel *= Math.exp(-dt / 450);
         if (t - lastDrag > 2500) { cam.yaw += SPIN * dt / 1000; }
       }
+      steer(dt);
     }
     var live = races.filter(function (r) { return stepsShown(r, t) < r.steps; });
     if (live.length) { lastRaceEnd = t; }
     if (!live.length && t - lastRaceEnd > IDLE) {
-      var w = idleStart(), r0 = race(w[0], w[1]);
-      r0.t0 = t;
-      races.push(r0);
-      while (races.length > MAX_RACES) { races.shift(); }
+      var w = idleStart();
+      if (w) {
+        var r0 = race(w[0], w[1]);
+        r0.t0 = t;
+        races.push(r0);
+        while (races.length > MAX_RACES) { races.shift(); }
+      }
       lastRaceEnd = t;
     }
     draw(t);
     updateLegend(races[races.length - 1], t, false);
     start();
   }
-  function start() { if (!raf && !reduce && !document.hidden && visible) { raf = requestAnimationFrame(frame); } }
+  function start() { if (!raf && !reduce && !document.hidden) { raf = requestAnimationFrame(frame); } }
   function stop() { if (raf) { cancelAnimationFrame(raf); raf = null; } lastFrame = 0; }
   function debounce(fn, ms) { var tm; return function () { clearTimeout(tm); tm = setTimeout(fn, ms); }; }
   function onChange(m, fn) { if (!m) { return; } if (m.addEventListener) { m.addEventListener("change", fn); } else if (m.addListener) { m.addListener(fn); } }
-  function local(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   function restyle() {
     readColors();
     if (mode === "3d") { glColors(); } else { drawBase(); }
     draw(now());
   }
-  function firstRace() { startRace(idleStart()); }
+  function firstRace() { startRace(idleStart() || (mode === "3d" ? [0.5, 0.5] : toWorld(W * 0.7, H * 0.3))); }
 
   makeFeatures();
   readColors();
@@ -680,21 +764,20 @@
   if (reduce) { firstRace(); } else { draw(now()); start(); }
 
   window.addEventListener("resize", debounce(function () {
-    var w = root.clientWidth;
-    var h = Math.round(hero.getBoundingClientRect().bottom + window.pageYOffset + 24);
-    if (w === W && Math.abs(h - H) < 80) { return; }   /* phone toolbars resize the window while scrolling */
+    var w = root.clientWidth, h = window.innerHeight;
+    /* Phone toolbars change the height while scrolling: grow at once, shrink only for big changes. */
+    if (w === W && h <= H && H - h < 120) { return; }
     if (mode === "3d") { size3d(); draw(now()); return; }
     size2d(); drawBase();
     if (reduce) { firstRace(); } else { draw(now()); }
   }, 150));
 
   /* Press and release without moving to start a race there. In 3D, drag to turn
-     the terrain. A move that turns into a page scroll cancels both. */
-  function interactive(e) { return e.target.closest && e.target.closest("a, button, input, label, summary"); }
+     the terrain. A move that turns into a page scroll cancels both. Text panels
+     keep their normal behaviour. */
+  function interactive(e) { return e.target.closest && e.target.closest("a, button, input, label, summary, .section, .site-footer"); }
   document.addEventListener("pointerdown", function (e) {
     if (!e.isPrimary || (e.button && e.button !== 0) || interactive(e)) { return; }
-    var p = local(e);
-    if (p.y < 0 || p.y > H) { return; }
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, lt: now(), moved: false };
   });
   document.addEventListener("pointermove", function (e) {
@@ -706,7 +789,7 @@
     if (drag.moved && mode === "3d") {
       var t = now(), dx = e.clientX - drag.lx, dy = e.clientY - drag.ly;
       cam.yaw -= dx * 0.006;
-      cam.pitch = Math.max(0.32, Math.min(1.25, cam.pitch + dy * 0.004));
+      cam.pitchUser = Math.max(-0.35, Math.min(0.45, cam.pitchUser + dy * 0.004));
       spinVel = -dx * 0.006 / Math.max(8, t - drag.lt);
       drag.lx = e.clientX; drag.ly = e.clientY; drag.lt = t;
       lastDrag = t;
@@ -720,20 +803,30 @@
     root.classList.remove("land-dragging");
     if (d.moved) { lastDrag = now(); return; }
     if (cancelled || (window.getSelection && String(window.getSelection()))) { return; }
-    var p = local(e);
-    startRace(mode === "3d" ? pickTerrain(p.x, p.y) : toWorld(p.x, p.y));
+    startRace(under(e.clientX, e.clientY));
   }
   document.addEventListener("pointerup", function (e) { endDrag(e, false); });
   document.addEventListener("pointercancel", function (e) { endDrag(e, true); });
+
+  /* Hovering a project drops a ball on the open ground beside its panel. */
+  var lastHover = 0;
+  Array.prototype.forEach.call(document.querySelectorAll(".project"), function (el) {
+    el.addEventListener("pointerenter", function (e) {
+      if (e.pointerType !== "mouse" || now() - lastHover < 1200) { return; }
+      var r = el.getBoundingClientRect(), s = (el.closest(".section") || el).getBoundingClientRect();
+      var right = W - s.right, left = s.left;
+      if (right < 80 && left < 80) { return; }
+      lastHover = now();
+      startRace(under(right >= left ? s.right + right * 0.55 : left * 0.45, r.top + Math.min(r.height / 2, 60)));
+    });
+  });
 
   var box = document.querySelector(".race");
   if (box) { box.hidden = false; }
   var btn = document.getElementById("drop-ball");
   if (btn) { btn.addEventListener("click", function () { startRace(idleStart()); }); }
   document.addEventListener("visibilitychange", function () { if (document.hidden) { stop(); } else { start(); } });
-  if ("IntersectionObserver" in window) {
-    new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; if (visible) { start(); } else { stop(); } }).observe(canvas);
-  }
+  window.addEventListener("scroll", function () { if (mode === "3d") { start(); } }, { passive: true });
   if ("MutationObserver" in window) {
     new MutationObserver(restyle).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
   }

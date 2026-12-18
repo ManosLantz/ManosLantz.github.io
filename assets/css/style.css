@@ -48,6 +48,7 @@
   --rule: #DCE2EA;
   --accent: #17698A;
   --halo: rgba(243, 245, 248, 0.86);
+  --panel: rgba(243, 245, 248, 0.9);
   /* Loss landscape in the hero (read by hero-descent.js).
      Ramp runs from the minima to the peaks. */
   --land-ramp: #14305E, #1F5F8B, #23877F, #6FA562, #B8B86A;
@@ -64,6 +65,7 @@
   --rail: 10.5rem;
   --rail-gap: 3rem;
   --gutter: 22px;
+  --pad: 2.25rem;       /* inside a panel */
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -74,6 +76,7 @@
     --rule: #1F2C40;
     --accent: #7FD4C1;
     --halo: rgba(13, 21, 34, 0.82);
+    --panel: rgba(13, 21, 34, 0.88);
     --land-ramp: #F4E45C, #8CCB63, #2FA593, #2A6F97, #2B3F70;
     --land-line: 0.7;
     --land-fill: 0.1;
@@ -92,6 +95,7 @@
   --rule: #1F2C40;
   --accent: #7FD4C1;
   --halo: rgba(13, 21, 34, 0.82);
+  --panel: rgba(13, 21, 34, 0.88);
   --land-ramp: #F4E45C, #8CCB63, #2FA593, #2A6F97, #2B3F70;
   --land-line: 0.7;
   --land-fill: 0.1;
@@ -121,7 +125,7 @@ body {
 .site-header, main, .site-footer {
   position: relative;
   z-index: 1;
-  max-width: calc(var(--rail) + var(--rail-gap) + var(--content-width) + 2 * var(--gutter));
+  max-width: calc(var(--rail) + var(--rail-gap) + var(--content-width) + 2 * var(--gutter) + 2 * var(--pad) + 2px);
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
@@ -165,23 +169,61 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
   border: 0;
 }
 
-/* Loss landscape behind the header and hero (drawn by hero-descent.js) */
+/* Loss landscape behind the whole page (drawn by hero-descent.js). It stays
+   put while the text scrolls over it; scrolling moves its camera instead. */
 .hero-land {
-  position: absolute;
+  position: fixed;
   top: 0;
   left: 0;
   width: 100%;
-  height: 0;
+  height: 100vh;
   z-index: 0;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent);
-  mask-image: linear-gradient(to bottom, #000 78%, transparent);
 }
 .hero-land[hidden] { display: none; }
-/* In 3D the terrain can be dragged: vertical swipes still scroll the page. */
-.land-3d .hero, .land-3d .site-header { touch-action: pan-y; }
-.land-3d .hero { cursor: grab; -webkit-user-select: none; user-select: none; }
+/* In 3D the terrain can be dragged anywhere outside the text panels.
+   Vertical swipes still scroll the page. */
+.land-3d body { touch-action: pan-y pinch-zoom; cursor: grab; }
+.land-3d .hero { -webkit-user-select: none; user-select: none; }
+.land-3d .section, .land-3d .site-footer { cursor: auto; }
 .land-dragging, .land-dragging * { cursor: grabbing !important; }
+/* The CV flag stands in a minimum of the terrain and follows it. */
+.cv-flag {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  margin-top: -42px;
+  padding: 0.32rem 0.55rem 0.3rem 0.5rem;
+  border-radius: 0 4px 4px 0;
+  background: var(--text);
+  color: var(--bg);
+  font: 750 0.74rem/1 var(--font-ui);
+  font-stretch: 112%;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.cv-flag::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 42px;
+  background: var(--text);
+}
+.cv-flag::after {
+  content: "";
+  position: absolute;
+  top: 39px;
+  left: -3px;
+  width: 8px;
+  height: 5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text) 45%, transparent);
+}
+.cv-flag:hover { background: var(--accent); color: var(--bg); }
 
 /* Skip link */
 .skip-link {
@@ -207,6 +249,7 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
   gap: 0.5rem 1.5rem;
   padding-top: 1.4rem;
   font-family: var(--font-ui);
+  text-shadow: 0 0 10px var(--bg), 0 0 4px var(--bg);
 }
 .wordmark {
   font-weight: 750;
@@ -252,13 +295,27 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 .theme-toggle .icon-sun { display: var(--icon-sun); }
 .theme-toggle .icon-moon { display: var(--icon-moon); }
 
-/* Hero: the landscape fills the top of the page, the name sits at its foot. */
+/* Hero: the landscape fills the first screen, the name sits at its foot on a soft clearing. */
 .hero {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  min-height: min(84vh, 760px);
-  padding: 4rem 0 2.25rem;
+  min-height: calc(100vh - 4.6rem);
+  min-height: calc(100svh - 4.6rem);
+  padding: 4rem 0 2.75rem;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: calc(-1 * var(--gutter) - 8vw);
+  right: -6vw;
+  bottom: -2rem;
+  height: 34rem;
+  background: radial-gradient(ellipse 62% 58% at 28% 74%, var(--halo), color-mix(in srgb, var(--bg) 50%, transparent) 45%, transparent 85%);
+  pointer-events: none;
 }
 .hero-id {
   display: grid;
@@ -381,14 +438,20 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 .racers [data-opt="momentum"] .swatch { background: var(--opt-momentum); }
 .racers [data-opt="adam"] .swatch { background: var(--opt-adam); }
 
-/* Sections: heading in a left rail on wide screens, text in one reading column. */
+/* Sections: panels over the landscape. Heading in a left rail on wide
+   screens, text in one reading column. */
 .section {
   display: grid;
   grid-template-columns: var(--rail) minmax(0, var(--content-width));
   column-gap: var(--rail-gap);
-  margin-top: 4.5rem;
-  scroll-margin-top: 1.5rem;
+  margin-top: 2.5rem;
+  padding: 2rem var(--pad);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--panel);
+  scroll-margin-top: 1rem;
 }
+.hero + .section { margin-top: 0; }
 .section > * { grid-column: 2; }
 .section > h2 {
   grid-column: 1;
@@ -489,14 +552,20 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
   font-weight: 500;
 }
 
-/* Footer */
+/* Footer, then open ground so the page ends on the valley floor. */
 .site-footer {
-  margin-top: 5rem;
-  padding-bottom: 2.5rem;
+  margin-top: 1.5rem;
+  padding-bottom: 1rem;
   color: var(--muted);
   font: 500 0.85rem/1.5 var(--font-ui);
+  text-shadow: 0 0 10px var(--bg), 0 0 4px var(--bg);
 }
-.site-footer p { margin: 0; }
+.site-footer p { margin: 0; padding-inline: var(--pad); }
+body::after {
+  content: "";
+  display: block;
+  height: 46vh;
+}
 
 /* 404 */
 .notfound { padding: 5rem 0 2rem; max-width: var(--content-width); }
@@ -510,19 +579,18 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 @media (max-width: 960px) {
   .section {
     display: block;
-    max-width: var(--content-width);
-    margin-top: 3.5rem;
+    max-width: calc(var(--content-width) + 2 * var(--pad) + 2px);
   }
   .section > h2 { margin-bottom: 0.9rem; font-size: 1.1rem; }
 }
 
 /* Small screens */
 @media (max-width: 640px) {
+  :root { --pad: 1.25rem; --gutter: 14px; }
   body { font-size: 17px; }
-  .hero {
-    min-height: min(92vh, 720px);
-    padding-top: 3rem;
-  }
+  .section { margin-top: 1.5rem; padding-block: 1.5rem; border-radius: 10px; }
+  .hero { padding-top: 3rem; }
+  .hero::before { height: 30rem; background: radial-gradient(ellipse 85% 60% at 30% 70%, var(--halo), transparent 78%); }
   .hero-id {
     grid-template-columns: 1fr;
     gap: 1.25rem;
@@ -546,7 +614,8 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 
 /* Print: plain text, no landscape. */
 @media print {
-  .hero-land, .theme-toggle, .race, .skip-link, .copy-button { display: none; }
+  .hero-land, .cv-flag, .theme-toggle, .race, .skip-link, .copy-button, .hero::before, body::after { display: none; }
   .hero { min-height: 0; padding-top: 1rem; }
+  .section { padding: 0; border: 0; background: none; margin-top: 2rem; }
   body { background: #fff; color: #000; }
 }
