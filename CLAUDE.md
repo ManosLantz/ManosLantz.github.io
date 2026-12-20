@@ -54,12 +54,15 @@ Education & experience > Outside research > Contact > footer.
 - Career-neutral: never say he is looking for a PhD or a job. No phone number anywhere.
 - Research section: no thesis title, no results, numbers, plots or code link. Supervisor names are allowed (owner, Dec 2026).
 - Facts and wording come from the owner's Agent room (facts.md Verified, D18 answers). Public means no thesis numbers.
-- No neuro framing (owner, Dec 2026). Do not call him a NeuroAI or brain inspired researcher, and keep biology imagery out of the design. The thesis paragraph stays as written.
+- No neuro framing (owner, Dec 2026). Do not call him a NeuroAI or brain inspired researcher, and keep biology imagery out of the design. The thesis text is DCNN's paragraph with the owner's CV updates of 20 Dec 2026
+  (attention and feed forward layers, fused Triton kernels, test protocol). Change it only from his own CV or word.
 - No library line until his co supervisor says yes.
 
 ## How to
 
-- **Swap the CV:** replace `cv/Lantzourakis_CV.pdf`, keeping the file name. Every CV link points there. No phone number in it. Then update "Last updated".
+- **Swap the CV:** replace `cv/Lantzourakis_CV.pdf`, keeping the file name. Every CV link points there. The site copy is a public
+  version of the owner's own CV: same layout and wording, minus the phone number, thesis numbers, MSc thesis title and the
+  "brain inspired" interest. Then update "Last updated".
 - **Add a project:** copy an `<article class="project">` block in `index.html`: linked `<h3>`, a 1 to 2 sentence `<p>`, then `<p class="tags">` with tags separated by ` · `. Newest first.
 - **Update "Last updated":** edit the footer line in `index.html` and `404.html`, and `<lastmod>` in `sitemap.xml`.
 - **Change the photo:** square head-and-shoulders crop, eyes about a third from the top. Export `photo-400.webp`, `photo-800.webp` and `photo-800.jpg` to `assets/img/` and regenerate `og-image.png` (1200 x 630, name, headline, photo, site colours).
