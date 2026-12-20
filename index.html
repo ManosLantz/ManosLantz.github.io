@@ -129,20 +129,21 @@
     <section id="research" class="section" aria-labelledby="research-heading">
       <h2 id="research-heading">Research</h2>
       <p class="meta">MSc thesis, Poirazi Lab, IMBB FORTH, since September 2026</p>
-      <p>For my MSc thesis at the <a href="https://dendrites.gr/?page_id=265">Poirazi Lab</a>, IMBB FORTH, I build sparse dendritic wiring, inspired by real neurons, into Vision Transformers, to get more accuracy per weight. In a real neuron, inputs arrive on dendrites, branches that each combine a few inputs before the cell sums them, and my layers start from the <a href="https://arxiv.org/abs/2404.03708">lab’s published model</a> of this idea. I wrote custom Triton GPU kernels to train these models on a GPU cluster, with matched controls at the same weight count and several seeds for the main comparisons. The thesis is expected in spring 2027, and results will follow once the lab approves them.</p>
-      <p>Supervisor Prof. Panayiota Poirazi, co supervisor Dr. Spyros Chavlis.</p>
-      <p class="small-line"><strong>Interests</strong> Efficient Transformers and language models, structured sparsity and GPU kernels.</p>
+      <p>For my MSc thesis at the <a href="https://dendrites.gr/?page_id=265">Poirazi Lab</a>, IMBB FORTH, I bring sparse dendritic wiring, inspired by real neurons, into the attention and feed forward layers of Vision Transformers, to get more accuracy per weight. In a real neuron, inputs arrive on dendrites, branches that each combine a few inputs before the cell sums them, and my layers start from the <a href="https://arxiv.org/abs/2404.03708">lab’s published model</a> of this idea. I train the sparse layers with fused Triton GPU kernels, on a Slurm cluster with an H100 split into MIG slices.</p>
+      <p>Each main model gets its own learning rate search, paired seeds and confidence intervals. I made the model choices on a held out split and read the official test set only for the final models. The thesis is expected in spring 2027, and results will follow once the lab approves them.</p>
+      <p>Supervisor Dr. Panayiota Poirazi, co supervisor Dr. Spyros Chavlis.</p>
+      <p class="small-line"><strong>Interests</strong> Efficient Transformers and language models, structured sparsity, GPU kernels and careful experiments with controls.</p>
     </section>
 
     <section id="projects" class="section" aria-labelledby="projects-heading">
       <h2 id="projects-heading">Projects</h2>
       <article class="project">
         <h3><a href="https://github.com/ManosLantz/Growing_dendrites">Growing dendrites</a></h3>
-        <p>A network that grows its own neurons, dendrites and synapses by least squares, a CS573 course project I built out of curiosity. 73% on CIFAR-10 with 9.9k learned parameters on fixed wavelet features, about 2 points above a linear model with the same budget.</p>
+        <p>A network that grows its own neurons, dendrites and synapses by greedy least squares, a CS573 Optimization course project I built out of curiosity, where I also compared Adam, Newton and Gauss-Newton training. 73% on CIFAR-10 with 9.9k learned parameters on fixed wavelet features, about 2 points above a linear model with the same budget.</p>
       </article>
       <article class="project">
         <h3><a href="https://github.com/ManosLantz/to-lift-or-not-to-lift">Lift or no lift</a></h3>
-        <p>Judges powerlifting attempts from competition video, my course project for CS472 Computer Vision. Balanced accuracy 0.69 on a competition it never saw, where guessing scores 0.50.</p>
+        <p>Judges good lift or no lift from broadcast video alone, my own course project for CS472 Computer Vision. Three models vote like the three referees, and on a competition they never saw they reach balanced accuracy 0.69, where guessing scores 0.50, and 0.80 on the deadlift.</p>
         <p class="built">Built with Python, PyTorch, YOLO pose, SAM 3D Body, OpenCV and scikit-learn.</p>
       </article>
       <article class="project">
@@ -163,14 +164,14 @@
           <p class="when">Sep 2025 to spring 2027 (expected)</p>
           <div class="what">
             <p class="title">MSc, Data Analysis and Machine Statistical Learning</p>
-            <p>University of Crete (Dept. of Mathematics and Applied Mathematics), Heraklion. Average 8.9 out of 10, Machine Learning 10, Deep Generative Learning 9.5. Taught and examined in English. Thesis at the Poirazi Lab, IMBB FORTH.</p>
+            <p>University of Crete (Dept. of Mathematics and Applied Mathematics), Heraklion. Average 8.9 out of 10, Machine Learning 10, Deep Generative Learning 9.5. Taught and examined in English. Thesis at the Poirazi Lab, IMBB FORTH. This winter I’m taking CS573 Optimization Methods and CS472 Computer Vision.</p>
           </div>
         </li>
         <li>
           <p class="when">May to Jul 2025</p>
           <div class="what">
             <p class="title">R&amp;D Intern, Biopix-T DNA Technologies</p>
-            <p>Heraklion. Built Arduino and Raspberry Pi experiment setups, helped run experiments and measurements, analysed the measurement data, and wrote C++ for Arduino.</p>
+            <p>Heraklion. Built Arduino and Raspberry Pi experiment setups and control systems, wrote C++ for Arduino, analysed the measurement data, and helped design a diagnostic kit for the company.</p>
           </div>
         </li>
         <li>
@@ -184,13 +185,13 @@
           <p class="when">Sep 2017 to Oct 2023</p>
           <div class="what">
             <p class="title">Diploma (5 year integrated MEng), Electrical and Computer Engineering</p>
-            <p>Technical University of Crete, Chania. Licensed engineer, Technical Chamber of Greece (TEE).</p>
+            <p>Technical University of Crete, Chania. An integrated Master’s level degree, 300 ECTS, equivalent to a BSc plus MSc in most of Europe. Licensed engineer, Technical Chamber of Greece (TEE).</p>
           </div>
         </li>
       </ol>
       <p class="small-line"><strong>Awards</strong> Distinctions in the Hellenic Mathematical Society national mathematics competitions, Thales round 2012 to 2015 and 2017, Euclid round 2017.</p>
-      <p class="small-line"><strong>Tools</strong> Python (PyTorch, NumPy, pandas, scikit-learn), Triton, R, C and C++, Java, SQL, Git, Linux, Slurm, LaTeX</p>
-      <p class="small-line"><strong>Languages</strong> Greek (native), English (C2, Certificate of Proficiency in English, University of Michigan)</p>
+      <p class="small-line"><strong>Tools</strong> Python every day (PyTorch, NumPy, pandas, scikit-learn), Triton, GPU profiling, mixed precision, Slurm, NVIDIA MIG, Git, Linux, LaTeX, AI coding agents such as Claude Code. Working knowledge of C and C++, R, Java and SQL.</p>
+      <p class="small-line"><strong>Languages</strong> Greek (native), English (C2, Certificate of Proficiency in English, ECPE, University of Michigan)</p>
     </section>
 
     <section id="outside" class="section" aria-labelledby="outside-heading">
